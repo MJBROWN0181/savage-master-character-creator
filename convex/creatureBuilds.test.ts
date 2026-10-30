@@ -1,0 +1,40 @@
+import {convexTest} from 'convex-test';
+import {expect,test} from 'vitest';
+import {makeFunctionReference as ref} from 'convex/server';
+import schema from './schema';
+import {newCreature,starterGroups} from '../creature-model.mjs';
+import {newWorld} from '../builder-model.mjs';
+const modules=import.meta.glob('./**/*.ts');
+const save=ref<'mutation'>('creatureBuilds:saveForEdit'),load=ref<'query'>('creatureBuilds:loadForEdit'),list=ref<'query'>('creatureBuilds:list'),options=ref<'query'>('creatureBuilds:linkOptions');
+const sample=()=>({...newCreature(),name:'Lantern Moth',rules:{base:'savageWorlds',name:'',edition:'Adventure Edition',approach:'House rules',notes:'PRIVATE RULE NOTES'},groups:starterGroups('savageWorlds'),gmNotes:'PRIVATE CREATURE NOTES'});
+test('private creature library saves and loads full data and rejects foreign, stale, or switched-owner writes',async()=>{
+  const t=convexTest(schema,modules),a=await t.run(ctx=>ctx.db.insert('users',{})),b=await t.run(ctx=>ctx.db.insert('users',{})),owner=t.withIdentity({subject:a}),other=t.withIdentity({subject:b}),creature=sample();
+  const ack=await owner.mutation(save,{creature,expectedOwnerScope:a}),record=await owner.query(load,{id:ack.id});expect(record).toMatchObject({ownerScope:a,revision:1,creature});
+  const rows=await owner.query(list,{});expect(rows).toMatchObject([{_id:ack.id,name:'Lantern Moth',revision:1}]);expect(JSON.stringify(rows)).not.toContain('PRIVATE');expect(await other.query(list,{})).toEqual([]);expect(await t.query(list,{})).toEqual([]);
+  await expect(other.query(load,{id:ack.id})).rejects.toThrow('Creature not found');await expect(t.query(load,{id:ack.id})).rejects.toThrow('Sign in');
+  await expect(other.mutation(save,{id:ack.id,creature,expectedRevision:1,expectedOwnerScope:b})).rejects.toThrow('Creature not found');
+  await expect(owner.mutation(save,{id:ack.id,creature,expectedRevision:1,expectedOwnerScope:b})).rejects.toThrow('account changed');
+  creature.groups[0].fields[0].value='A creature of pure light';const updated=await owner.mutation(save,{id:ack.id,creature,expectedRevision:1,expectedOwnerScope:a});expect(updated.revision).toBe(2);
+  await expect(owner.mutation(save,{id:ack.id,creature:{...creature,name:'Stale overwrite'},expectedRevision:1,expectedOwnerScope:a})).rejects.toThrow('account copy changed');
+  expect((await owner.query(load,{id:ack.id})).creature.groups[0].fields[0].value).toBe('A creature of pure light');
+  const bodies=await t.run(ctx=>ctx.db.query('creatureBuildContents').collect());expect(bodies).toHaveLength(1);
+});
+test('links are reusable private references and enforce world ownership and campaign GM access',async()=>{
+  const t=convexTest(schema,modules),a=await t.run(ctx=>ctx.db.insert('users',{})),b=await t.run(ctx=>ctx.db.insert('users',{})),p=await t.run(ctx=>ctx.db.insert('users',{})),owner=t.withIdentity({subject:a}),other=t.withIdentity({subject:b}),player=t.withIdentity({subject:p});
+  const world=await t.run(ctx=>ctx.db.insert('worldBuilds',{ownerId:a,name:'Coast',baseRules:'Savage Worlds',world:newWorld(),updatedAt:1}));
+  const campaign=await t.run(ctx=>ctx.db.insert('campaigns',{ownerId:b,name:'Northern voyage',updatedAt:1}));
+  await t.run(ctx=>ctx.db.insert('campaignMembers',{campaignId:campaign,userId:a,role:'gm'}));await t.run(ctx=>ctx.db.insert('campaignMembers',{campaignId:campaign,userId:p,role:'player'}));
+  expect(await owner.query(options,{})).toMatchObject({worlds:[{id:world}],campaigns:[{id:campaign}]});expect((await player.query(options,{})).campaigns).toEqual([]);
+  const creature=sample();creature.links={worlds:[world],campaigns:[campaign]};const ack=await owner.mutation(save,{creature,expectedOwnerScope:a});
+  expect(await owner.query(list,{worldId:world})).toMatchObject([{_id:ack.id}]);expect(await owner.query(list,{campaignId:campaign})).toMatchObject([{_id:ack.id}]);
+  expect(await other.query(list,{campaignId:campaign})).toEqual([]);expect(await player.query(list,{campaignId:campaign})).toEqual([]);
+  const unauthorized=sample();unauthorized.links.worlds=[world];await expect(other.mutation(save,{creature:unauthorized,expectedOwnerScope:b})).rejects.toThrow('linked world is unavailable');
+  unauthorized.links={worlds:[],campaigns:[campaign]};await expect(player.mutation(save,{creature:unauthorized,expectedOwnerScope:p})).rejects.toThrow('linked campaign is unavailable');
+  await t.run(ctx=>ctx.db.delete(world));await expect(owner.mutation(save,{id:ack.id,creature,expectedRevision:1,expectedOwnerScope:a})).rejects.toThrow('linked world is unavailable');
+  creature.links.worlds=[];await expect(owner.mutation(save,{id:ack.id,creature,expectedRevision:1,expectedOwnerScope:a})).resolves.toMatchObject({revision:2});
+  expect((await t.run(ctx=>ctx.db.get(campaign)))?.name).toBe('Northern voyage');
+});
+test('invalid creature data never creates an orphan content document',async()=>{
+  const t=convexTest(schema,modules),a=await t.run(ctx=>ctx.db.insert('users',{})),owner=t.withIdentity({subject:a}),creature=sample();creature.groups[0].fields[0].value={unsafe:true};
+  await expect(owner.mutation(save,{creature,expectedOwnerScope:a})).rejects.toThrow('Invalid creature');expect(await t.run(ctx=>ctx.db.query('creatureBuildContents').collect())).toEqual([]);expect(await owner.query(list,{})).toEqual([]);
+});
