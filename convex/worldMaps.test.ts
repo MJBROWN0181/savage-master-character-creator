@@ -4,6 +4,7 @@ import {makeFunctionReference as ref} from 'convex/server';
 import schema from './schema';
 import {newWorld} from '../builder-model.mjs';
 import {newAtlas} from '../map-atlas.mjs';
+import {mapArchiveState} from '../map-files.mjs';
 const modules=import.meta.glob('./**/*.ts');
 const save=ref<'mutation'>('masterBuilder:save'),start=ref<'mutation'>('worldMaps:uploadUrl'),finish=ref<'action'>('worldMaps:finishUpload'),list=ref<'query'>('worldMaps:list'),remove=ref<'mutation'>('worldMaps:remove');
 const png=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);
@@ -46,4 +47,25 @@ test('annotations stay owner-only, preserve migrated atlas IDs, and reject inval
   await expect(owner.mutation(update,{id,atlas:{...changed,parentMapId:'child-map'}})).rejects.toThrow('parent loop');
   await expect(upload(atlas)).rejects.toThrow('already in this world');
   expect((await owner.query(list,{worldId}))[0].atlas.parentMapId).toBe('');
+});
+
+test('map detail edits are owned and bounded, change archive stamps, and preserve bytes, atlas and frozen campaigns',async()=>{
+  const t=convexTest(schema,modules),ownerId=await t.run(ctx=>ctx.db.insert('users',{})),otherId=await t.run(ctx=>ctx.db.insert('users',{})),owner=t.withIdentity({subject:ownerId}),other=t.withIdentity({subject:otherId});
+  const world=newWorld();world.name='Editable atlas';world.rules.base='savageWorlds';const worldId=await owner.mutation(save,{world});
+  const {ticket}=await owner.mutation(start,{worldId}),storageId=await t.run(ctx=>ctx.storage.store(new Blob([png],{type:'image/png'})));
+  await t.run(ctx=>(ctx.db as any).patch(storageId,{contentType:'image/png'}));
+  const atlas=newAtlas('stable-map');atlas.markers.push({id:'harbor',x:.5,y:.5,name:'Harbor',type:'Town',layerId:'places',public:false,notes:'Port',gmNotes:'Hidden dock',targetMapId:'',worldField:'section:history'});
+  const id=await owner.action(finish,{ticket,storageId,name:'Old coast',category:'Region',caption:'Original private notes',atlas}),update=ref<'mutation'>('worldMaps:updateDetails');
+  const campaignId=await owner.mutation(ref<'mutation'>('privateWorkspaces:createCampaign'),{name:'Frozen campaign',system:'savageWorlds'});
+  await owner.mutation(ref<'mutation'>('campaignBuilder:linkWorld'),{campaignId,worldId,expectedWorldRevision:1,expectedCampaignRevision:0});
+  const campaignBefore=await owner.query(ref<'query'>('campaignBuilder:exportSnapshot'),{campaignId,characterIds:[]}),before=(await owner.query(list,{worldId}))[0],bytesBefore=await t.run(async ctx=>Array.from(new Uint8Array(await (await ctx.storage.get(storageId))!.arrayBuffer())));
+  const args={id,name:'  Renamed coast  ',category:'Continent',caption:'New private GM notes'};
+  await expect(other.mutation(update,args)).rejects.toThrow('Map not found');await expect(t.mutation(update,args)).rejects.toThrow('Map not found');
+  for(const invalid of [{name:'   '},{name:'a'.repeat(161)},{category:'a'.repeat(161)},{caption:'a'.repeat(2001)}])await expect(owner.mutation(update,{...args,...invalid})).rejects.toThrow('Name your map');
+  expect((await owner.query(list,{worldId}))[0]).toEqual(before);
+  await owner.mutation(update,args);const after=(await owner.query(list,{worldId}))[0];
+  expect(after).toMatchObject({name:'Renamed coast',category:'Continent',caption:'New private GM notes',storageId,size:png.byteLength,atlas});
+  expect(mapArchiveState([after])).not.toBe(mapArchiveState([before]));expect({...after,name:before.name,category:before.category,caption:before.caption}).toEqual(before);
+  expect(await t.run(async ctx=>Array.from(new Uint8Array(await (await ctx.storage.get(storageId))!.arrayBuffer())))).toEqual(bytesBefore);
+  expect(await owner.query(ref<'query'>('campaignBuilder:exportSnapshot'),{campaignId,characterIds:[]})).toEqual(campaignBefore);
 });

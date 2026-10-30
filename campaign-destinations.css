@@ -1,0 +1,11 @@
+.campaign-destinations { border: 1px solid var(--sm-line); border-radius: 8px; background: var(--sm-surface); padding: 1rem; margin-block: 1.25rem; min-width: 0; overflow-wrap: anywhere; }
+.campaign-destinations > summary { color: var(--sm-gold); min-height: 44px; padding-block: .5rem; cursor: pointer; }
+.campaign-destinations > p { margin-top: .75rem; }
+.destination-choice { display: grid; gap: .5rem; margin-block: 1rem; }
+.destination-choice select { width: 100%; max-width: 100%; min-width: 0; min-height: 44px; }
+.campaign-destinations button { min-height: 44px; max-width: 100%; }
+.campaign-destinations h3, .campaign-destinations h4 { color: var(--sm-gold); margin-block: 1.25rem .5rem; }
+.campaign-destinations li { margin-block: .5rem; }
+.campaign-destinations a { display: inline-block; min-height: 44px; padding-block: .5rem; }
+.destination-status { min-height: 1.6em; margin-bottom: 0; }
+@media (max-width: 600px) { .campaign-destinations { padding: .8rem; } .campaign-destinations button { width: 100%; } .campaign-destinations ul, .campaign-destinations ol { padding-left: 1.4rem; } }

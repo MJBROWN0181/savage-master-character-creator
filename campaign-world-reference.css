@@ -1,0 +1,21 @@
+.campaign-world-reference{margin-block:1.25rem;border:1px solid var(--sm-line);border-radius:8px;padding:1rem;overflow-wrap:anywhere;background:var(--sm-surface);color:var(--sm-text);color-scheme:light}
+html[data-theme="dark"] .campaign-world-reference{color-scheme:dark}
+.campaign-world-reference summary{min-height:44px;padding-block:.6rem;cursor:pointer;color:var(--sm-gold)}
+.campaign-world-reference>summary{font-size:1.1rem;font-weight:600}
+.campaign-world-reference h3,.campaign-world-reference h4{color:var(--sm-gold);margin-block:1rem .5rem}
+.campaign-world-reference p{line-height:1.6;margin-block:.5rem}
+.campaign-world-reference .linked-world-text p{white-space:pre-wrap}
+.linked-world-private,.linked-world-label{color:var(--sm-muted)}
+.linked-world-foundation,.linked-world-group{border-top:1px solid var(--sm-line);margin-top:1.25rem;padding-top:.5rem}
+.linked-world-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.campaign-world-reference .linked-world-map{min-width:0;margin:0;border:1px solid var(--sm-line);border-radius:8px;background:var(--sm-input);padding:1rem}
+.linked-world-map>img{display:block;width:100%;height:180px;object-fit:contain;margin-block:1rem;border:1px solid var(--sm-line);background:var(--sm-surface)}
+.linked-world-map>button{width:100%;white-space:normal;overflow-wrap:anywhere}
+.linked-world-atlas-notes{margin-top:1rem;border-top:1px solid var(--sm-line)}
+.linked-world-annotation{border-top:1px solid var(--sm-line);padding-block:.5rem}
+.campaign-world-reference .map-dialog{background:var(--sm-surface);color:var(--sm-text);border:1px solid var(--sm-line);border-radius:10px;box-shadow:0 20px 80px #0006}
+.campaign-world-reference .map-dialog::backdrop{background:#0009}
+.campaign-world-reference .map-dialog button,.campaign-world-reference .map-dialog select{min-height:44px}
+.campaign-world-reference .map-dialog .notes{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.linked-world-maps{grid-template-columns:minmax(0,1fr)}.campaign-world-reference{padding:.75rem}.campaign-world-reference .linked-world-map{padding:.75rem}}
+@media print{.campaign-world-reference .map-dialog{display:none}}

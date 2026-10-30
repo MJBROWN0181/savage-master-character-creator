@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {newCampaignDocument,validateCampaignDocument} from '../campaign-model.mjs';
+import {newAtlas} from '../map-atlas.mjs';
+import {newWorld} from '../builder-model.mjs';
+import {recordKinds,PREPARATION_LIMITS,newPreparationRecord,validatePreparationRecord,projectPlayerRecord,newScene,newSession,validatePreparationGraph,clonePreparationGraph} from '../campaign-preparation.mjs';
+
+function fixture(){
+ const world=newWorld();world.name='The Drift';world.rules.base='original';world.rules.name='Memory cards';world.rules.edition='Table 7';world.customFields=[{id:'moon',label:'Moon law',value:'The moon remembers.'}];const d=newCampaignDocument(world);d.version=2;
+ d.records=recordKinds.map(kind=>({...newPreparationRecord(kind.id),id:kind.id,title:kind.label,summary:'Summary',body:'PRIVATE_BODY',gmNotes:'PRIVATE_GM_NOTES',playerText:'Reviewed player description',visibility:'party',tags:['original']}));
+ d.records.find(r=>r.kind==='encounter').participants=[{recordId:'npc',count:1,notes:'PRIVATE_PARTICIPANT'},{recordId:'creature',count:2,notes:''}];d.records.find(r=>r.kind==='clue').links=['lore'];d.records.find(r=>r.kind==='lore').links=['clue'];d.records.find(r=>r.kind==='creature').statBlock={system:'original',edition:'Table 7',text:'Draw a card to resolve danger.'};
+ d.maps=[{id:'map',name:'The Drift map',category:'World',caption:'Original map',type:'image/png',size:16,atlas:newAtlas('atlas'),assetPath:'assets/maps/map.png'}];d.records[0].mapId='map';
+ d.adventures=[{id:'act',title:'Act I'}];d.scenes=[{...newScene('act',0),id:'gate',title:'The gate',locationId:'location',recordIds:['clue','encounter'],nextSceneIds:['road'],mapId:'map',notes:'PRIVATE_SCENE',purpose:'Discover the clues'},{...newScene('act',1),id:'road',title:'The road',nextSceneIds:['gate'],status:'played'}];d.sessions=[{...newSession('act'),id:'first',title:'First session',date:'2026-10-18',notes:'PRIVATE_OUTCOME',recap:'The party found the gate.',published:true,sceneIds:['gate']}];return d;
+}
+test('all eleven typed kinds support descriptive fields and explicit reviewed player text',()=>{
+ assert.equal(recordKinds.length,11);for(const kind of recordKinds){const row=newPreparationRecord(kind.id);assert.equal(row.visibility,'gm');assert.equal(row.archived,false);assert.deepEqual(row.fields.map(f=>f.label),kind.fields);assert.throws(()=>validatePreparationRecord(row));row.title=kind.label;validatePreparationRecord(row);}
+ const d=fixture();assert.equal(validatePreparationGraph(d),d);assert.equal(validateCampaignDocument(d),d);
+});
+test('player projection allowlists reviewed text, drops source/GM metadata and archived/private records',()=>{
+ const d=fixture();for(const row of d.records){const projection=projectPlayerRecord(row);assert.deepEqual(Object.keys(projection),['id','kind','title','playerText']);assert.equal(projection.playerText,row.playerText);assert.doesNotMatch(JSON.stringify(projection),/PRIVATE_|statBlock|participants|fields|summary|links|mapId/);row.visibility='gm';assert.equal(projectPlayerRecord(row),null);row.visibility='party';row.archived=true;assert.equal(projectPlayerRecord(row),null);}
+});
+test('original and named rule foundations retain matching system-tagged reference text without conversion',()=>{
+ const d=fixture();validateCampaignDocument(d);for(const rules of [{base:'savageWorlds',name:'Savage Worlds',edition:'SWADE'},{base:'dnd5e',name:'5e',edition:'2024'},{base:'pathfinder2e',name:'Pathfinder',edition:'Remaster'},{base:'other',name:'A custom card game',edition:'My 3rd draft'}]){const row=d.records[2];row.statBlock={system:rules.base,edition:rules.edition,text:'User-entered stats'};validatePreparationRecord(row,{rules});row.statBlock.edition='Some other edition';assert.throws(()=>validatePreparationRecord(row,{rules}),/edition/);row.statBlock.edition=rules.edition;row.statBlock.system=rules.base==='savageWorlds'?'pathfinder2e':'savageWorlds';assert.throws(()=>validatePreparationRecord(row,{rules}),/game/);}
+});
+test('dangling links, wrong typed refs, duplicate IDs, invalid participant counts and hidden fields reject',()=>{
+ for(const alter of [d=>d.records[0].links=['missing'],d=>d.scenes[0].nextSceneIds=['missing'],d=>d.scenes[0].locationId='npc',d=>d.scenes[0].mapId='missing',d=>d.records[0].mapId='missing',d=>d.records.at(-1).participants[0].recordId='item',d=>d.records.at(-1).participants[0].count=0,d=>d.records[0].participants=[{recordId:'npc',count:1,notes:''}],d=>d.records[1].id=d.records[0].id,d=>d.records[0].links=['lore','lore'],d=>d.records[0].url='https://hidden.invalid',d=>d.records[0].fields[0].storageId='hidden',d=>d.scenes[0].status='unknown']){const d=fixture();alter(d);assert.throws(()=>validateCampaignDocument(d));}
+});
+test('narrative branch cycles and links to archived records remain valid and recoverable',()=>{
+ const d=fixture();d.records.find(r=>r.id==='clue').archived=true;validateCampaignDocument(d);assert.equal(d.scenes[1].nextSceneIds[0],d.scenes[0].id);assert.equal(d.records.find(r=>r.id==='lore').links[0],'clue');
+});
+test('sessions retain actual outcomes separately with valid calendar dates and reviewed recaps',()=>{
+ const d=fixture();for(const date of ['', '2024-02-29','2000-02-29','2026-10-18']){d.sessions[0].date=date;validateCampaignDocument(d);}for(const date of ['2026-02-29','1900-02-29','2026-13-01','2026-04-31','2026-10-18T00:00:00Z','0000-01-01']){d.sessions[0].date=date;assert.throws(()=>validateCampaignDocument(d),/session/);}d.sessions[0].date='2026-10-18';d.sessions[0].recap='';assert.throws(()=>validateCampaignDocument(d));d.sessions[0].published=false;validateCampaignDocument(d);d.adventures.push({id:'other',title:'Other'});d.sessions[0].adventureId='other';assert.throws(()=>validateCampaignDocument(d),/belong/);
+});
+test('template cloning remaps every graph and atlas connection, strips history and isolates later edits',()=>{
+ const d=fixture();const child={...structuredClone(d.maps[0]),id:'child',name:'Child',atlas:newAtlas('child-atlas'),assetPath:'assets/maps/child.png'};child.atlas.parentMapId='atlas';d.maps.push(child);d.maps[0].atlas.markers=[{id:'m',x:.5,y:.5,name:'Child',type:'Landmark',layerId:'places',public:false,notes:'',gmNotes:'PRIVATE_MARKER',targetMapId:'child-atlas',worldField:'custom:moon'}];d.characters=[{id:'source',name:'Private source',system:'other',mode:'current',snapshot:{private:'Never part of a master'}}];
+ const copy=clonePreparationGraph(d);validateCampaignDocument(copy);assert.equal(copy.sessions.length,0);assert.equal(copy.characters.length,0);assert.notEqual(copy.id,d.id);assert.notEqual(copy.world.mapKey,d.world.mapKey);assert.ok(copy.scenes.every(s=>s.status==='prepared'));assert.notEqual(copy.records[0].id,d.records[0].id);assert.equal(copy.scenes[0].locationId,copy.records.find(r=>r.kind==='location').id);assert.equal(copy.scenes[0].nextSceneIds[0],copy.scenes[1].id);assert.equal(copy.records.find(r=>r.kind==='encounter').participants[0].recordId,copy.records.find(r=>r.kind==='npc').id);assert.equal(copy.maps[1].atlas.parentMapId,copy.maps[0].atlas.id);assert.equal(copy.maps[0].atlas.markers[0].targetMapId,copy.maps[1].atlas.id);assert.equal(copy.records[0].mapId,copy.maps[0].id);assert.equal(copy.maps[0].atlas.markers[0].worldField,'custom:moon');copy.records[0].body='Changed';copy.world.customFields[0].value='Changed';copy.maps[0].atlas.markers[0].gmNotes='Changed';assert.equal(d.records[0].body,'PRIVATE_BODY');assert.equal(d.world.customFields[0].value,'The moon remembers.');assert.equal(d.maps[0].atlas.markers[0].gmNotes,'PRIVATE_MARKER');
+ assert.throws(()=>clonePreparationGraph({...d,memberships:[]}),/fields/);assert.throws(()=>clonePreparationGraph(d,{newId:()=>d.id}),/unique/);
+});
+test('record and session budgets reject overflow without truncating the graph',()=>{
+ const d=fixture(),row=d.records[0];row.tags=Array.from({length:PREPARATION_LIMITS.tags+1},(_,i)=>'tag-'+i);assert.throws(()=>validatePreparationRecord(row));row.tags=[];row.body='x'.repeat(30001);assert.throws(()=>validatePreparationRecord(row));row.body='';d.records=Array.from({length:PREPARATION_LIMITS.records+1},(_,i)=>({...row,id:'r-'+i}));assert.throws(()=>validateCampaignDocument(d),/limit/);
+});
+test('v1 preparation can clone independently and v2 fields require explicit version 2',()=>{
+ const d=newCampaignDocument();d.name='Legacy';d.rules.base='dnd5e';d.adventures=[{id:'act',title:'Act'}];d.scenes=[{id:'gate',adventureId:'act',title:'Gate',notes:'Private',playerText:''}];validateCampaignDocument(clonePreparationGraph(d));d.records=[{...newPreparationRecord(),title:'Lore'}];assert.throws(()=>validateCampaignDocument(d),/version/);d.version=2;assert.throws(()=>validateCampaignDocument(d),/fields/);d.scenes=d.scenes.map((s,i)=>({...newScene(s.adventureId,i),...s}));validateCampaignDocument(d);
+});
+test('fresh preparation clones preserve informational provenance without importing account authority',()=>{
+ const d=fixture();d.provenance={masterUuid:'00000000-0000-4000-8000-000000000001',revision:7,name:'The source master',createdAt:1792296000000};const copy=clonePreparationGraph(d);validateCampaignDocument(copy);assert.notEqual(copy.id,d.id);assert.deepEqual(copy.provenance,d.provenance);copy.provenance.name='Changed local label';assert.equal(d.provenance.name,'The source master');
+ for(const patch of [{extra:'hidden'},{accountId:'owner'},{ownerScope:'private'},{masterId:'account-master-id'},{revision:0},{masterUuid:'invalid'},{createdAt:-1}])assert.throws(()=>clonePreparationGraph({...d,provenance:{...d.provenance,...patch}}));
+});

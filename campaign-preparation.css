@@ -1,0 +1,27 @@
+.campaign-preparation { overflow-wrap: anywhere; }
+.preparation-section { border-top: 1px solid var(--sm-line); margin-block: 1.25rem; padding-top: .75rem; }
+.preparation-section > summary { min-height: 44px; padding-block: .5rem; color: var(--sm-gold); font-size: 1.15rem; }
+.preparation-section > p { margin-top: .75rem; }
+.preparation-form { display: block; margin-block: 1.25rem; }
+.preparation-form > fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--sm-line); border-radius: 8px; }
+.preparation-form legend { color: var(--sm-gold); padding-inline: .4rem; }
+.preparation-field { display: grid; min-width: 0; gap: .4rem; margin-block: 1rem; }
+.preparation-field input, .preparation-field select, .preparation-field textarea { width: 100%; min-width: 0; }
+.preparation-field small, .preparation-help { color: var(--sm-muted); }
+.campaign-preparation button, .campaign-preparation input, .campaign-preparation select { min-height: 44px; }
+.preparation-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.preparation-links { margin-block: 1rem; border-left: 2px solid var(--sm-line); padding-inline: .8rem; }
+.preparation-links > summary { min-height: 44px; padding-block: .5rem; }
+.preparation-links fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.preparation-links fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.preparation-check { display: flex; align-items: center; min-height: 44px; gap: .75rem; margin-block: .5rem; }
+.preparation-check input { flex: 0 0 20px; width: 20px; min-width: 20px; min-height: 20px; margin: 0; }
+.preparation-check span { min-width: 0; }
+.preparation-custom-field { border-top: 1px solid var(--sm-line); padding-block: .5rem; }
+.preparation-player-preview, .preparation-notice { padding: 1rem; margin-block: 1rem; border-left: 2px solid var(--sm-gold); background: var(--sm-input); }
+.preparation-player-preview h4 { margin: 0 0 .75rem; color: var(--sm-gold); }
+.preparation-player-preview p:last-child { margin-bottom: 0; }
+.preparation-record-list article, .preparation-section > article { background: var(--sm-surface); }
+.preparation-status { min-height: 1.6em; margin-bottom: 0; }
+@media (max-width: 600px) { .preparation-form > fieldset { padding: .75rem; } .preparation-actions { flex-direction: column; align-items: stretch; } .preparation-actions button { width: 100%; } .preparation-links { padding-inline: .5rem; } }
+@media print { .preparation-form, .preparation-actions, .preparation-status { display: none; } }

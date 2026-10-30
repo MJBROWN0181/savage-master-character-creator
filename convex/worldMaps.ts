@@ -1,7 +1,7 @@
 import {getAuthUserId} from '@convex-dev/auth/server';
 import {mutationGeneric as mutation,queryGeneric as query,internalMutationGeneric as internalMutation,internalQueryGeneric as internalQuery,actionGeneric as action,makeFunctionReference as ref} from 'convex/server';
 import {v} from 'convex/values';
-import {MAP_FILE_LIMIT,MAP_WORLD_LIMIT,validMapHeader} from '../map-files.mjs';
+import {MAP_FILE_LIMIT,MAP_WORLD_LIMIT,validMapHeader,validateMapDetails} from '../map-files.mjs';
 import {newAtlas,validateAtlas,validateMapParents} from '../map-atlas.mjs';
 const details={name:v.string(),category:v.string(),caption:v.string(),atlas:v.optional(v.any())};
 async function ownWorld(ctx:any,worldId:any){const ownerId=await getAuthUserId(ctx),world=await ctx.db.get(worldId);if(!ownerId||!world||world.ownerId!==ownerId)throw new Error('World not found.');return ownerId;}
@@ -44,11 +44,20 @@ export const finishUpload=action({args:{ticket:v.id('mapUploadTickets'),storageI
 }});
 export const remove=mutation({args:{id:v.id('worldMaps')},handler:async(ctx,{id})=>{
   const row=await ctx.db.get(id);if(!row||row.ownerId!==await getAuthUserId(ctx))throw new Error('Map not found.');
-  await ctx.storage.delete(row.storageId);await ctx.db.delete(id);
+  await ctx.db.delete(id);
+  const pinned=await ctx.db.query('campaignMaps').withIndex('by_storage',q=>q.eq('storageId',row.storageId)).first();
+  const otherMap=await ctx.db.query('worldMaps').withIndex('by_storage',q=>q.eq('storageId',row.storageId)).first();
+  const master=await ctx.db.query('campaignMasterParts').withIndex('by_storage',q=>q.eq('storageId',row.storageId)).first();
+  if(!pinned&&!otherMap&&!master)await ctx.storage.delete(row.storageId);
 }});
 export const updateAtlas=mutation({args:{id:v.id('worldMaps'),atlas:v.any()},handler:async(ctx,{id,atlas})=>{
   const row=await ctx.db.get(id);if(!row||row.ownerId!==await getAuthUserId(ctx))throw new Error('Map not found.');
   validateAtlas(atlas);if(atlas.id!==(row.atlas?.id||String(row._id)))throw new Error('The map identity cannot change.');
   const maps=await ctx.db.query('worldMaps').withIndex('by_world',q=>q.eq('worldId',row.worldId)).collect();validateMapParents(atlas.id,atlas,maps);
   await ctx.db.patch(id,{atlas});
+}});
+export const updateDetails=mutation({args:{id:v.id('worldMaps'),name:v.string(),category:v.string(),caption:v.string()},handler:async(ctx,{id,...details})=>{
+  const row=await ctx.db.get(id);if(!row||row.ownerId!==await getAuthUserId(ctx))throw new Error('Map not found.');
+  await ownWorld(ctx,row.worldId);
+  await ctx.db.patch(id,validateMapDetails(details));
 }});

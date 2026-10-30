@@ -1,5 +1,8 @@
 # Savage Master - Character Creator
 
+Project organization starts at [START-HERE.md](START-HERE.md). Use a separate
+feature worktree and follow the [trunk workflow](docs/TRUNK-WORKFLOW.md).
+
 A tabletop companion with separate **Savage Worlds**, **Dungeons & Dragons 5e**, and **Pathfinder 2e** character creators, campaigns, community spaces, and account saving through Convex.
 
 ![Savage Master](logo.png)

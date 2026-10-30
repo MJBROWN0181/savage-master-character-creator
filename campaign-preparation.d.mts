@@ -1,0 +1,13 @@
+export type PreparationRecordKind='location'|'npc'|'creature'|'species'|'item'|'deity'|'faction'|'clue'|'lore'|'handout'|'encounter';
+export type PreparationRecord={id:string;kind:PreparationRecordKind;title:string;summary:string;body:string;gmNotes:string;playerText:string;visibility:'gm'|'party';archived:boolean;tags:string[];links:string[];fields:{id:string;label:string;value:string}[];statBlock:{system:string;edition:string;text:string}|null;mapId:string;participants:{recordId:string;count:number;notes:string}[]};
+export type PreparationScene={id:string;adventureId:string;title:string;notes:string;playerText:string;position:number;status:'prepared'|'current'|'played'|'deferred';purpose:string;locationId:string;recordIds:string[];nextSceneIds:string[];mapId:string};
+export type PreparationSession={id:string;adventureId:string;title:string;date:string;notes:string;recap:string;published:boolean;sceneIds:string[]};
+export const PREPARATION_LIMITS:Readonly<{records:number;sessions:number;links:number;tags:number;fields:number;participants:number;scenes:number;adventures:number}>;
+export const recordKinds:readonly {id:PreparationRecordKind;label:string;hint:string;fields:readonly string[]}[];
+export function newPreparationRecord(kind?:PreparationRecordKind):PreparationRecord;
+export function validatePreparationRecord(record:any,options?:{rules?:{base:string;edition:string};draft?:boolean}):PreparationRecord;
+export function projectPlayerRecord(record:PreparationRecord):Pick<PreparationRecord,'id'|'kind'|'title'|'playerText'>|null;
+export function newScene(adventureId?:string,position?:number):PreparationScene;
+export function newSession(adventureId?:string):PreparationSession;
+export function validatePreparationGraph<T>(document:T,options?:{draft?:boolean}):T;
+export function clonePreparationGraph<T>(document:T,options?:{newId?:()=>string}):T;

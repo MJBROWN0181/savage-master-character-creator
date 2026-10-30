@@ -15,6 +15,13 @@ test('GM table uses a valid fallback scene and identifies private reference',()=
   const html=renderToStaticMarkup(<CampaignTable data={{...data,isGM:true}} adventure="a" sceneId="stale"/>);
   expect(html).toContain('Hidden villain identity');expect(html).toContain('visible only to you');
 });
+test('GM table respects preparation order and exposes saved branches as scene choices',()=>{
+  const scenes=[{_id:'first-db',portableId:'first',adventureId:'a',title:'First created',notes:'First notes',preparation:{position:1,nextSceneIds:[]}},{_id:'second-db',portableId:'second',adventureId:'a',title:'Second created',notes:'Second notes',preparation:{position:0,purpose:'Choose a route',nextSceneIds:['first']}}];
+  const html=renderToStaticMarkup(<CampaignTable data={{...data,isGM:true,scenes}} adventure="a"/>);
+  expect(html).toContain('<h2>Second created</h2>');expect(html).toContain('Choose a route');expect(html).toContain('aria-label="Next scenes and branches"');expect(html).toContain('>First created</button>');
+  const player=renderToStaticMarkup(<CampaignTable data={{...data,isGM:false,scenes}} adventure="a"/>);
+  expect(player).not.toContain('Choose a route');expect(player).not.toContain('First notes');expect(player).not.toContain('Next scenes and branches');
+});
 test('journal preserves draft text and escapes entry content',()=>{
   const html=renderToStaticMarkup(<CampaignJournal data={{...data,journals:[{_id:'j',updatedAt:0,text:'<script>secret</script>'}]}} draft="Unfinished memory" onDraft={()=>{}}/>);
   expect(html).toContain('Unfinished memory');expect(html).toContain('&lt;script&gt;secret&lt;/script&gt;');

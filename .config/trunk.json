@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "trunk": "main",
+  "featurePrefix": "codex/",
+  "production": {
+    "url": "https://smsheets.com",
+    "vercelProject": "prj_rGbgVxwr1cOMNsQquYQuIOYB4ko2",
+    "vercelTeam": "team_NEKMcRxdETkkHjTn9zIrWSMw",
+    "convexDeployment": "striped-jaguar-856"
+  },
+  "approval": {
+    "localPromotion": "Explicit owner approval of the tested candidate SHA",
+    "remotePush": "Explicit owner approval; pushes can publish workshop notes",
+    "deployment": "Separate explicit release approval; backend before frontend"
+  },
+  "receiptMaxAgeHours": 24
+}
