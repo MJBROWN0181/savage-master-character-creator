@@ -47,8 +47,11 @@ npm run trunk:check
 
 Check a committed, clean tree. The gate runs whitespace checks, backend
 typechecking, all root UI/Convex tests, Node tests, and the production/offline
-build. Ignored `output/` evidence is excluded from Vitest discovery. Nothing
-deploys. A receipt under ignored `output/trunk/` records the exact commit, trunk
+build. The build receives the public production backend URL from the checked-in
+configuration, and the resulting Builder bundle is checked for that URL. This
+keeps account code in the checked build without copying private environment files
+or deploying backend functions. Ignored `output/` evidence is excluded from Vitest
+discovery. Nothing deploys. A receipt under ignored `output/trunk/` records the exact commit, trunk
 tip, results, and source cleanliness. A moved trunk, changed source, missing
 check, missing receipt, or receipt older than 24 hours blocks promotion.
 

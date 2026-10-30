@@ -6,7 +6,8 @@
     "url": "https://smsheets.com",
     "vercelProject": "prj_rGbgVxwr1cOMNsQquYQuIOYB4ko2",
     "vercelTeam": "team_NEKMcRxdETkkHjTn9zIrWSMw",
-    "convexDeployment": "striped-jaguar-856"
+    "convexDeployment": "striped-jaguar-856",
+    "frontendBackendUrl": "https://striped-jaguar-856.convex.cloud"
   },
   "approval": {
     "localPromotion": "Explicit owner approval of the tested candidate SHA",

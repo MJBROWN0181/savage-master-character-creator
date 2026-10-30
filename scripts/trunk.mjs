@@ -34,7 +34,7 @@ export async function promote(branch,approved,cwd=process.cwd()){
   if(!clean(feature.directory))throw new Error('The feature worktree has pending changes. Commit and recheck it.');
   let report;try{report=JSON.parse(await fs.readFile(receiptPath(feature.directory,candidate),'utf8'));}catch{throw new Error('A passing check receipt for this exact candidate is required.');}
   const trunk=ref(config.trunk,cwd),featureHead=ref('HEAD',feature.directory);
-  const required=['whitespace','typecheck','vitest','node-tests','build'];
+  const required=['whitespace','typecheck','vitest','node-tests','build','frontend-target'];
   if(report.version!==1||report.status!=='passed'||report.head!==candidate||featureHead!==candidate||report.branch!==branch||report.trunkHead!==trunk||report.cleanStart!==true||report.cleanEnd!==true||required.some(name=>!report.checks?.some(check=>check.name===name&&check.exitCode===0)))throw new Error('The candidate or trunk changed, or required checks are missing. Synchronize and run trunk:check again.');
   const age=Date.now()-Date.parse(report.finishedAt);
   if(!Number.isFinite(age)||age<0||age>config.receiptMaxAgeHours*3600000)throw new Error('The check receipt expired. Run trunk:check again.');
@@ -43,8 +43,8 @@ export async function promote(branch,approved,cwd=process.cwd()){
   git(['merge','--ff-only',candidate],{cwd});
   return {status:'promoted locally',branch,head:candidate,remoteChanged:false,productionChanged:false};
 }
-function run(command,args,cwd){
-  const result=spawnSync(command,args,{cwd,stdio:'inherit',windowsHide:true});
+function run(command,args,cwd,extraEnv={}){
+  const result=spawnSync(command,args,{cwd,stdio:'inherit',windowsHide:true,env:{...process.env,...extraEnv}});
   if(result.error)throw result.error;
   return result.status??1;
 }
@@ -64,7 +64,12 @@ async function check(cwd,config){
   const report={version:1,status:'running',head,branch,trunkHead,whitespaceBase,cleanStart:true,startedAt:new Date().toISOString(),checks:[]};
   const dest=receiptPath(cwd,head);await fs.mkdir(path.dirname(dest),{recursive:true});
   try{
-    for(const [name,command,args]of steps){const exitCode=run(command,args,cwd);report.checks.push({name,exitCode});if(exitCode)throw new Error(`${name} failed. Resolve it before promotion.`);}
+    for(const [name,command,args]of steps){const exitCode=run(command,args,cwd,name==='build'?{VITE_CONVEX_URL:config.production.frontendBackendUrl}:{});report.checks.push({name,exitCode});if(exitCode)throw new Error(`${name} failed. Resolve it before promotion.`);}
+    const html=await fs.readFile(path.join(cwd,'dist','builder.html'),'utf8');
+    const entry=[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(match=>match[1]).find(src=>/^\/assets\/builder-[a-zA-Z0-9_-]+\.js$/.test(src));
+    const target=config.production.frontendBackendUrl;
+    if(!entry||target!==`https://${config.production.convexDeployment}.convex.cloud`||!(await fs.readFile(path.join(cwd,'dist',entry.slice(1)),'utf8')).includes(target))throw new Error('The built Builder does not contain the configured production backend URL.');
+    report.checks.push({name:'frontend-target',exitCode:0});
     report.cleanEnd=clean(cwd);
     if(!report.cleanEnd||ref('HEAD',cwd)!==head||(ref(config.trunk,cwd)||ref(`origin/${config.trunk}`,cwd))!==trunkHead)throw new Error('Source or main changed while checks ran. Run checks again on the exact clean commit.');
     report.status='passed';

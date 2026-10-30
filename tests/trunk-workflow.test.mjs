@@ -17,7 +17,7 @@ async function fixture(t){
   await fs.writeFile(path.join(root,'.gitignore'),'output/\n');await fs.writeFile(path.join(root,'baseline.txt'),'verified baseline\n');g(['add','.']);g(['commit','-m','Baseline']);const trunkHead=g(['rev-parse','HEAD']);
   g(['worktree','add','-b','codex/feature',feature]);await fs.writeFile(path.join(feature,'creature.txt'),'feature work\n');f(['add','.']);f(['commit','-m','Feature']);const head=f(['rev-parse','HEAD']);
   const receipt=path.join(feature,'output','trunk',`check-${head}.json`);
-  const report={version:1,status:'passed',head,branch:'codex/feature',trunkHead,cleanStart:true,cleanEnd:true,finishedAt:new Date().toISOString(),checks:['whitespace','typecheck','vitest','node-tests','build'].map(name=>({name,exitCode:0}))};
+  const report={version:1,status:'passed',head,branch:'codex/feature',trunkHead,cleanStart:true,cleanEnd:true,finishedAt:new Date().toISOString(),checks:['whitespace','typecheck','vitest','node-tests','build','frontend-target'].map(name=>({name,exitCode:0}))};
   const save=async patch=>{await fs.mkdir(path.dirname(receipt),{recursive:true});await fs.writeFile(receipt,JSON.stringify({...report,...patch}));};
   return {root,feature,g,f,head,trunkHead,report,save};
 }
