@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node scripts/campaign-world-reference-release-build.mjs",
+  "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,

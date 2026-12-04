@@ -58,7 +58,7 @@ Savage Worlds uses plain JavaScript; D&D, Pathfinder, and account workspaces use
 1. Run `npm install` and `npx convex login`, then `npx convex dev --configure new --team mikebrown81` to create a Convex project for Savage Master in the intended team. Choose a development deployment. This generates `.env.local` and `convex/_generated`.
 2. In the Convex deployment settings, set `JWT_PRIVATE_KEY` and `JWKS` using the [Convex Auth setup](https://labs.convex.dev/auth/setup) command (`npx @convex-dev/auth`). Set `AUTH_RESEND_KEY` and `AUTH_EMAIL_FROM` for sign-up verification and password reset email; the sender must be allowed by your email provider.
 3. Run `npm run dev` to develop and `npm run check && npm run build` to verify. Local drafts stay on the device; **Save Character** writes to the signed-in player's account in Convex. **Load** replaces the current draft after confirmation.
-4. Create a production Convex deployment and production deploy key. Add `CONVEX_DEPLOY_KEY` in Vercel's Production environment. The Vercel build runs `npx convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'npm run build'`, which publishes the backend and builds the site into `dist`. Configure the production deployment's JWT and account email variables separately.
+4. Vercel uses an environment-specific build entry point. See [Vercel builds](docs/VERCEL-BUILDS.md) for preview backend selection and the guarded production release. Configure each backend's JWT and account email variables separately.
 
 Do not publish account sign-up until verification and password reset email and a production sign-in test are working. ChatGPT sign-in and generated character art are future integrations and are not included in this build.
 
