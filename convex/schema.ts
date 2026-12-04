@@ -4,6 +4,8 @@ import { v } from "convex/values";
 
 export default defineSchema({
   ...authTables,
+  creatureBuilds:defineTable({ownerId:v.id('users'),name:v.string(),baseRules:v.string(),contentId:v.id('creatureBuildContents'),worldIds:v.array(v.id('worldBuilds')),campaignIds:v.array(v.id('campaigns')),revision:v.number(),updatedAt:v.number()}).index('by_owner',['ownerId']),
+  creatureBuildContents:defineTable({ownerId:v.id('users'),creature:v.any()}),
   profileReviewTeam: defineTable({email:v.optional(v.string()),userId:v.optional(v.id('users')),role:v.optional(v.union(v.literal('admin'),v.literal('moderator'))),grantedBy:v.id('users'),grantedAt:v.number(),revokedAt:v.optional(v.number())}).index('by_email',['email']).index('by_user',['userId']),
   moderationOwners: defineTable({key:v.literal('primary'),userId:v.id('users'),createdAt:v.number()}).index('by_key',['key']),
   moderationAudit: defineTable({actorId:v.id('users'),memberId:v.optional(v.id('users')),ticketId:v.optional(v.id('supportTickets')),action:v.string(),createdAt:v.number()}).index('by_created',['createdAt']),

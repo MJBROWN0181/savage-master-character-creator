@@ -3,6 +3,7 @@ import {useConvex,useConvexAuth,useQuery} from 'convex/react';
 import {makeFunctionReference as ref} from 'convex/server';
 import {recordKinds,newPreparationRecord,newScene,newSession,validatePreparationRecord} from './campaign-preparation.mjs';
 import {fingerprint} from './character-editor.mjs';
+import {LinkedCreatures} from './creature-links.jsx';
 import './campaign-preparation.css';
 
 const names=['saveRecord','archiveRecord','saveScene','reorderScenes','saveSession','saveMaster','startRun','setArchived'];
@@ -61,7 +62,7 @@ export function PreparationEditor(props){
   if(!props.preparation.isGM)return <PlayerPreparation preparation={props.preparation}/>;
   return <PreparationWorkspace key={props.preparation.requesterScope+'|'+props.preparation.campaignId} {...props}/>;
 }
-function PreparationWorkspace({preparation:p,adventureId='',initialKind='',campaignName='',api,masters=[],master=null,selectedMasterId='',onMasterSelect,onRunCreated,onCampaignArchived}){
+function PreparationWorkspace({creatures=[],preparation:p,adventureId='',initialKind='',campaignName='',api,masters=[],master=null,selectedMasterId='',onMasterSelect,onRunCreated,onCampaignArchived}){
   const context=p.requesterScope+'|'+p.campaignId;
   const [drafts,setDrafts]=useState(()=>draftsByContext.get(context)||initialDrafts(p,adventureId,initialKind,campaignName)),[status,setStatus]=useState(''),[filter,setFilter]=useState(''),[,refresh]=useState(0);
   const current=useRef(drafts),operation=useRef({busy:false,generation:0,mounted:true});current.current=drafts;
@@ -96,7 +97,7 @@ function PreparationWorkspace({preparation:p,adventureId='',initialKind='',campa
   const stale=(entry,kind)=>entry.dirty&&entry.baseRevision<p.revision?<div className="preparation-notice"><p>The account preparation changed while you were editing. This form keeps its original revision and your full draft.</p>{!entry.dbId&&<button type="button" className="secondary" onClick={()=>rebaseNew(kind)}>Keep new {kind} form and use latest revision</button>}<p>For an existing record, download this form before reopening its saved version from the list.</p></div>:null;
   function linked(ids,rows){return ids.map(id=>{const row=rows.find(row=>row.id===id);return row?(row.title||row.name)+(row.archived?' (archived)':''):'Unavailable reference';}).join(', ');}
   return <section className="campaign-preparation"><span className="sm-kicker">Build one piece at a time</span><h2>Campaign preparation</h2><p>Keep reusable reference material, planned scenes and actual session history together. Your personal journals remain separate.</p>{p.archived&&<p className="preparation-notice">This campaign is archived. Its preparation and links remain available. The owner can restore it below.</p>}
-    <details className="preparation-section" open><summary>People, places &amp; lore</summary><p>Add original reference material for {p.rules.name||p.rules.base}{p.rules.edition&&` · ${p.rules.edition}`}. Written stats describe your table's rules; they do not change character calculations.</p>
+    <LinkedCreatures rows={creatures} campaignId={p.campaignId}/><details className="preparation-section" open><summary>People, places &amp; lore</summary><p>Add original reference material for {p.rules.name||p.rules.base}{p.rules.edition&&` · ${p.rules.edition}`}. Written stats describe your table's rules; they do not change character calculations.</p>
       <label className="preparation-field"><span>Find a library record</span><input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search titles or types"/></label>
       <div className="preparation-record-list">{p.records.filter(row=>(row.title+' '+labelFor(row.kind)).toLowerCase().includes(filter.toLowerCase())).map(row=><article key={row.id}><small>{labelFor(row.kind)} · {row.archived?'Archived':row.visibility==='party'?'Reviewed player text shared':'Private GM reference'}</small><h3>{row.title}</h3>{row.summary&&<p className="notes">{row.summary}</p>}{row.links.length>0&&<p>Links: {linked(row.links,p.records)}</p>}<div className="preparation-actions"><button type="button" className="secondary" disabled={locked} onClick={()=>choose('record',row)}>Edit {row.title}</button><button type="button" className="secondary" disabled={locked} onClick={()=>archive(row)}>{row.archived?'Restore':'Archive'} {row.title}</button></div></article>)}</div>{!p.records.length&&<p>Your library is ready for its first person, place or idea.</p>}
       <form className="preparation-form" aria-label="Preparation record" onSubmit={saveRecord}><fieldset disabled={locked}><legend>{drafts.record.dbId?'Edit library record':'New library record'}</legend>{stale(drafts.record,'record')}<label className="preparation-field"><span>Record type</span><select value={record.kind} disabled={!!drafts.record.dbId} onChange={e=>{const type=recordKinds.find(row=>row.id===e.target.value);if(!type)return;const defaults=newPreparationRecord(type.id);patch('record',{kind:type.id,fields:[...record.fields,...defaults.fields.filter(field=>!record.fields.some(existing=>existing.label===field.label))],participants:type.id==='encounter'?record.participants:[]});}}>{recordKinds.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select><small>{kind.hint}</small></label>
@@ -133,8 +134,9 @@ function PreparationConnection({campaignId,adventureId='',initialKind='',data,on
   const [masterSelection,setMasterSelection]=useState({context:'',id:''});
   const masterContext=campaignId+'|'+(preparation?.requesterScope||''),selectedMasterId=masterSelection.context===masterContext?masterSelection.id:'',setSelectedMasterId=id=>setMasterSelection({context:masterContext,id});
   const masters=useQuery(ref('campaignPreparation:listMasters'),isAuthenticated&&preparation?.isOwner?{}:'skip');
+  const creatures=useQuery(ref('creatureBuilds:list'),isAuthenticated&&preparation?.isGM?{campaignId}:'skip');
   const master=useQuery(ref('campaignPreparation:getMaster'),isAuthenticated&&preparation?.isOwner&&selectedMasterId?{masterId:selectedMasterId}:'skip');
   const api=useMemo(()=>Object.fromEntries(names.map(name=>[name,args=>client.mutation(references[name],args)])),[client]);
   if(!isAuthenticated||!campaignId)return null;
-  return <PreparationEditor preparation={preparation} campaignName={data?.name||''} adventureId={adventureId} initialKind={recordKinds.some(row=>row.id===initialKind)?initialKind:''} api={api} masters={masters} master={master} selectedMasterId={selectedMasterId} onMasterSelect={setSelectedMasterId} onRunCreated={onRunCreated} onCampaignArchived={onCampaignArchived}/>;
+  return <PreparationEditor preparation={preparation} creatures={creatures} campaignName={data?.name||''} adventureId={adventureId} initialKind={recordKinds.some(row=>row.id===initialKind)?initialKind:''} api={api} masters={masters} master={master} selectedMasterId={selectedMasterId} onMasterSelect={setSelectedMasterId} onRunCreated={onRunCreated} onCampaignArchived={onCampaignArchived}/>;
 }

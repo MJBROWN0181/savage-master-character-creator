@@ -1,0 +1,2 @@
+.linked-creatures{border:1px solid var(--sm-line);border-radius:8px;padding:16px;margin:20px 0;overflow-wrap:anywhere}.linked-creatures h3{margin-top:0}.linked-creatures p{font-size:14px}.linked-creatures li{margin:8px 0}.linked-creatures small{display:block}
+@media print{.linked-creatures{display:none!important}}

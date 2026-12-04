@@ -7,7 +7,7 @@
       ['table','Gaming Table','/campaigns?view=table'],
       ['journal','Journals','/campaigns?view=journal'],
       ['community','Around the Fire','/chronicles'],
-      ['world','World Builder','/builder'],
+      ['world','Master Builder','/builder'],
       ['profile','My Profile','/profile'],
     ];
     const shell = document.createElement('header');
