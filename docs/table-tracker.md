@@ -37,7 +37,7 @@ One row per combatant in an encounter. This is the per-combatant state a later p
 | `encounterKey` | Same key as the parent encounter. |
 | `combatantKey` | Stable id (`cbt-` plus hex). |
 | `characterId` | Linked character id for a player character. Omitted for a creature added by name. |
-| `name` | Display name. A linked character keeps its saved name, up to 120 characters. A creature typed into the tracker is limited to 80. |
+| `name` | Display name, up to 120 characters. A creature typed into the tracker is still limited to 80. A name kept after the character link is removed can stay up to 120. |
 | `source` | `character` or `named`. |
 | `initiative` | Integer initiative, from -99 to 99. Higher acts first after **Sort by initiative**. |
 | `order` | Manual turn position. `0` acts first. |
@@ -83,7 +83,7 @@ Rules, in order:
    - Equal stamps keep the server snapshot and clear `pending`, even if the bodies differ.
    - A pending encounter the server has never stored is pushed.
    - A newer server snapshot replaces the device copy and drops the queued write.
-4. The push is `tableTracker:saveEncounter` with the whole snapshot. The server uses the same stamp rule. A losing write returns `{accepted:false, reason:"stale"|"same-clock", encounter}` and the device keeps the returned snapshot. An accepted write replaces combatant rows for that `campaignId` + `encounterKey` only. A combatant whose `characterId` is no longer linked to the campaign is kept by name, with the character link removed, so the rest of the encounter still saves.
+4. The push is `tableTracker:saveEncounter` with the whole snapshot. The server uses the same stamp rule. A losing write returns `{accepted:false, reason:"stale"|"same-clock", encounter}` and the device keeps the returned snapshot. An accepted write replaces combatant rows for that `campaignId` + `encounterKey` only. A combatant whose `characterId` is no longer linked to the campaign is kept by name, including a saved character name longer than 80 characters, and the character link is removed so the rest of the encounter still saves.
 5. Two Game Masters editing at once: the later client stamp replaces the whole encounter.
 6. The stamp comes from the device clock. A clock set far ahead can win until a later stamp arrives.
 

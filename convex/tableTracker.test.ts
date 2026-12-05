@@ -94,9 +94,10 @@ test('stale writes lose, and an unlinked character stays in the encounter by nam
   expect(afterUnlink.accepted).toBe(true);
   expect(afterUnlink.encounter.combatants.find((row:any)=>row.name==='Ada')).toMatchObject({source:'named',bennies:7,wounds:3,characterId:null});
   expect(await gm.query(byCharacter,{campaignId,characterId})).toBeNull();
-  const unlinked=await gm.mutation(save,{campaignId,encounter:build(outsiderId,'Unlinked')});
+  const longName='U'.repeat(100);
+  const unlinked=await gm.mutation(save,{campaignId,encounter:build(outsiderId,longName)});
   expect(unlinked.accepted).toBe(true);
-  expect(unlinked.encounter.combatants.find((row:any)=>row.name==='Unlinked')).toMatchObject({source:'named',characterId:null});
+  expect(unlinked.encounter.combatants.find((row:any)=>row.name===longName)).toMatchObject({source:'named',characterId:null});
   const other=await gm.mutation(save,{campaignId:otherId,encounter:build(characterId,'Ada')});
   expect(other.accepted).toBe(true);
   expect(other.encounter.combatants.find((row:any)=>row.name==='Ada').characterId).toBeNull();

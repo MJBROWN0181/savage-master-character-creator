@@ -122,7 +122,7 @@ export function validateEncounterSnapshot(input) {
     return {
       combatantKey,
       characterId,
-      name: requireText(row.name, source === 'character' ? TRACKER_LIMITS.characterName : TRACKER_LIMITS.name, 'Enter a creature name.'),
+      name: requireText(row.name, TRACKER_LIMITS.characterName, 'Enter a creature name.'),
       source,
       initiative: requireInt(row.initiative, -TRACKER_LIMITS.initiative, TRACKER_LIMITS.initiative, 'Initiative'),
       order: requireInt(row.order, 0, TRACKER_LIMITS.combatants, 'Turn order'),

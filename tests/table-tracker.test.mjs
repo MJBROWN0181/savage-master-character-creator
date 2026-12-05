@@ -120,6 +120,10 @@ test('a linked character can use the saved character name length',()=>{
   assert.equal(table.encounter().combatants[0].name,name);
   assert.throws(()=>table.act({type:'addCharacter',characterId:'character-hero-2',name:'B'.repeat(121)}),/120/);
   assert.throws(()=>table.act({type:'addNamed',name:'C'.repeat(81)}),/80/);
+  const kept='N'.repeat(120);
+  const named=validateEncounterSnapshot({...table.encounter(),combatants:[{...table.encounter().combatants[0],name:kept,source:'named',characterId:null}]});
+  assert.equal(named.combatants[0].name,kept);
+  assert.equal(named.combatants[0].source,'named');
 });
 
 test('player characters are added once from a linked character id',()=>{
