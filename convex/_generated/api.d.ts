@@ -49,6 +49,7 @@ import type * as profileReviewEmail from "../profileReviewEmail.js";
 import type * as profiles from "../profiles.js";
 import type * as support from "../support.js";
 import type * as supportEmail from "../supportEmail.js";
+import type * as tableTracker from "../tableTracker.js";
 import type * as worldMaps from "../worldMaps.js";
 
 import type {
@@ -99,6 +100,7 @@ declare const fullApi: ApiFromModules<{
   profiles: typeof profiles;
   support: typeof support;
   supportEmail: typeof supportEmail;
+  tableTracker: typeof tableTracker;
   worldMaps: typeof worldMaps;
 }>;
 

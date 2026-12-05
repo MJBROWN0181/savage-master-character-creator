@@ -27,7 +27,7 @@
     "build": "vite build && node scripts/copy-static.mjs && node scripts/verify-install-build.mjs",
     "dev": "vite --host 0.0.0.0",
     "check": "tsc -p convex/tsconfig.json --noEmit",
-    "test": "vitest run convex tests/profile-entry.test.jsx tests/workspace-ui.test.jsx tests/bug-ui.test.jsx tests/community-ui.test.jsx tests/character-journey.test.jsx tests/character-interaction.test.jsx tests/character-editor-ui.test.jsx tests/creature-builder-ui.test.jsx tests/world-editor-ui.test.jsx tests/world-map-studio-ui.test.jsx tests/world-player-brief-ui.test.jsx tests/campaign-transfer-ui.test.jsx tests/campaign-preparation-ui.test.jsx tests/campaign-destinations-ui.test.jsx && node --test tests/*.test.mjs",
+    "test": "vitest run convex tests/profile-entry.test.jsx tests/workspace-ui.test.jsx tests/bug-ui.test.jsx tests/community-ui.test.jsx tests/character-journey.test.jsx tests/character-interaction.test.jsx tests/character-editor-ui.test.jsx tests/creature-builder-ui.test.jsx tests/world-editor-ui.test.jsx tests/world-map-studio-ui.test.jsx tests/world-player-brief-ui.test.jsx tests/campaign-transfer-ui.test.jsx tests/campaign-preparation-ui.test.jsx tests/campaign-destinations-ui.test.jsx tests/table-tracker-ui.test.jsx && node --test tests/*.test.mjs",
     "trunk:status": "node scripts/trunk.mjs status",
     "trunk:check": "node scripts/trunk.mjs check",
     "trunk:promote": "node scripts/trunk.mjs promote",

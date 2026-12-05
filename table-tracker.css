@@ -1,0 +1,32 @@
+.table-tracker { display: grid; gap: 14px; }
+.table-tracker-heading { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.table-tracker-heading h2 { margin: 4px 0 0; }
+.table-tracker > p { margin: 0; }
+.table-tracker fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 14px; }
+.table-tracker fieldset:disabled { opacity: .72; }
+.table-tracker-toolbar, .table-tracker-turns, .table-tracker-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.table-tracker-toolbar label, .table-tracker-add label, .table-tracker-initiative { margin: 0; flex: 1; min-width: 140px; }
+.table-tracker input, .table-tracker select { min-width: 0; }
+.table-tracker input[type="number"] { width: 5.5rem; flex: none; font-family: ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.table-tracker-counter strong { font-family: ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; min-width: 1.25rem; text-align: center; }
+.table-tracker button:disabled { opacity: .72; cursor: not-allowed; }
+.table-tracker-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.table-tracker-combatant { margin: 0; border-radius: 10px; }
+.table-tracker-combatant.is-active { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.table-tracker-combatant header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 0; margin: 0 0 8px; border: 0; }
+.table-tracker-combatant header::after { display: none; }
+.table-tracker-combatant h3 { margin: 0; }
+.table-tracker-badge { color: var(--gold); font-size: 12px; letter-spacing: .4px; text-transform: uppercase; }
+.table-tracker-counters, .table-tracker-conditions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.table-tracker-counter { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.table-tracker-counter span, .table-tracker-conditions span { color: var(--muted); font-size: 13px; }
+.table-tracker-step { width: auto; min-width: 2.2rem; padding: 6px 10px; }
+.table-tracker-conditions button { width: auto; background: transparent; color: var(--muted); border-color: var(--line); }
+.table-tracker-conditions button[aria-pressed="true"] { background: var(--gold); color: var(--sm-on-action); border-color: var(--gold); }
+.table-tracker-custom { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.table-tracker-custom input { flex: 1; }
+.table-tracker-status:empty { display: none; }
+@media (max-width: 700px) {
+  .table-tracker-heading, .table-tracker-combatant header { flex-direction: column; }
+  .table-tracker-heading button, .table-tracker-toolbar button, .table-tracker-turns button, .table-tracker-add button { width: 100%; }
+}
