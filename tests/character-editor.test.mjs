@@ -96,6 +96,19 @@ test('an unchanged draft with a newer account revision is not shown as saved',as
  f.editor.cancel();assert.equal(f.editor.dialog,null);assert.equal(f.editor.conflict,true);assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/account copy changed/);
 });
 
+test('dismissing a prompt keeps a matching account copy marked saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));assert.equal(savePhase(f.editor),'saved');
+ f.editor.dialog={kind:'open'};f.editor.cancel();assert.equal(savePhase(f.editor),'saved');assert.equal(f.editor.message(),'Saved to your account');
+ f.editor.dialog={kind:'open'};f.editor.cancelOpen();assert.equal(savePhase(f.editor),'saved');assert.equal(f.editor.message(),'Saved to your account');
+});
+
+test('a create prompt that never starts does not skip the next confirmation',async()=>{
+ const f=fixture();f.editor.setOwner('owner');await f.editor.save();assert.equal(f.editor.dialog.kind,'create');
+ f.config.online=()=>false;await f.editor.save(true);assert.equal(f.editor.dialog.kind,'create');assert.equal(f.editor.saveConfirmed,false);
+ f.editor.cancel();f.config.online=()=>true;f.config.save=async()=>{f.calls.push('wrote');return {id:'new',revision:1};};
+ await f.editor.save();assert.equal(f.calls.length,0);assert.equal(f.editor.dialog.kind,'create');
+});
+
 test('a failed account check does not mark a clean draft saved',async()=>{
  const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.editor.bindingVerified=false;f.config.load=async()=>{throw Error('offline');};
  await f.editor.verifyBinding();assert.equal(f.editor.isDirty(),false);assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);
