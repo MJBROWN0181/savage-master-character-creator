@@ -113,4 +113,17 @@ export default defineSchema({
     conditions: v.array(v.string()),
     clientUpdatedAt: v.number(),
   }).index('by_campaign_encounter', ['campaignId', 'encounterKey']).index('by_campaign_character', ['campaignId', 'characterId']),
+  // Player-pending counters for one linked character. saveEncounter does not read or delete these rows.
+  // A newer Game Master clientUpdatedAt hides them until the tracker copies them in. See convex/playerTable.ts.
+  tableTrackerPlayerUpdates: defineTable({
+    campaignId: v.id('campaigns'),
+    characterId: v.id('characters'),
+    encounterKey: v.string(),
+    bennies: v.number(),
+    wounds: v.number(),
+    fatigue: v.number(),
+    conditions: v.array(v.string()),
+    clientUpdatedAt: v.number(),
+    updatedBy: v.id('users'),
+  }).index('by_campaign_character_encounter', ['campaignId', 'characterId', 'encounterKey']).index('by_campaign_encounter', ['campaignId', 'encounterKey']),
 });

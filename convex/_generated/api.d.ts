@@ -41,6 +41,7 @@ import type * as news from "../news.js";
 import type * as passwordReset from "../passwordReset.js";
 import type * as paypal from "../paypal.js";
 import type * as paypalClient from "../paypalClient.js";
+import type * as playerTable from "../playerTable.js";
 import type * as privateWorkspaces from "../privateWorkspaces.js";
 import type * as profileCleanup from "../profileCleanup.js";
 import type * as profileFrames from "../profileFrames.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   passwordReset: typeof passwordReset;
   paypal: typeof paypal;
   paypalClient: typeof paypalClient;
+  playerTable: typeof playerTable;
   privateWorkspaces: typeof privateWorkspaces;
   profileCleanup: typeof profileCleanup;
   profileFrames: typeof profileFrames;

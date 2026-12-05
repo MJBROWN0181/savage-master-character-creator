@@ -26,9 +26,9 @@ function expectSheet(bootState) {
 test('die labels and table pace follow core wound and fatigue penalties', () => {
   assert.equal(dieLabel(0), '—');
   assert.equal(dieLabel(8), 'd8');
-  assert.deepEqual(tablePace(6, {wounds:1, fatigue:1, incapacitated:false}), {pace:4, penalty:2, down:false});
-  assert.deepEqual(tablePace(6, {wounds:3, fatigue:2, incapacitated:false}), {pace:1, penalty:5, down:false});
-  assert.deepEqual(tablePace(6, {wounds:1, fatigue:0, incapacitated:true}), {pace:0, penalty:1, down:true});
+  assert.deepEqual(tablePace(6, {wounds:1, fatigue:1}), {pace:4, penalty:2, down:false});
+  assert.deepEqual(tablePace(6, {wounds:3, fatigue:2}), {pace:1, penalty:5, down:false});
+  assert.deepEqual(tablePace(6, {wounds:4, fatigue:0}), {pace:0, penalty:4, down:true});
 });
 
 test('play sheet derived stats match the character sheet', () => {

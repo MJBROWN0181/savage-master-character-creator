@@ -70,7 +70,10 @@ html[data-theme] .play-sheet button.play-condition {
 }
 .play-condition small { text-transform: none; letter-spacing: 0; font-size: 0.78rem; line-height: 1.3; }
 .play-condition[aria-pressed="true"] small { color: inherit; }
-.play-pace-now { margin: 0; font-weight: 700; }
+.play-pace-now, .play-down-note { margin: 0; font-weight: 700; }
+.play-down-note { color: var(--sm-danger); font-size: 1.25rem; }
+.play-custom { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.play-custom input { min-height: 56px; width: 100%; box-sizing: border-box; }
 .play-status {
   position: fixed;
   left: 0;

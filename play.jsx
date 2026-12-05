@@ -5,7 +5,7 @@ import {ConvexAuthProvider} from '@convex-dev/auth/react';
 import {makeFunctionReference as ref} from 'convex/server';
 import {CharacterAccount} from './account.jsx';
 import {ConnectedPlaySheet} from './play-sheet.jsx';
-import {createPlaySession,openLiveStateStore} from './play-live-state.mjs';
+import {createPlaySession,createPlayerTableStore} from './play-live-state.mjs';
 import {playLoadMessage,playSheetView,sourcesFromCatalog} from './play-sheet-model.mjs';
 
 function catalog() {
@@ -33,7 +33,7 @@ function PlayPage() {
       .catch(error => { if (!cancelled) { setRecord(null); setProblem(playLoadMessage(error)); setOpening(false); } });
     return () => { cancelled = true; };
   }, [isAuthenticated, isLoading, campaignId, client]);
-  const session = useMemo(() => record ? createPlaySession(openLiveStateStore({campaignId, characterId:record.id})) : null, [campaignId, record]);
+  const session = useMemo(() => record ? createPlaySession(createPlayerTableStore(client, {campaignId, characterId:record.id})) : null, [campaignId, record, client]);
   const {swade, settings} = catalog();
   let sheet = null;
   let sheetError = '';

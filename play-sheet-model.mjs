@@ -73,7 +73,7 @@ export function derivedCombatStats(character, sources) {
 
 export function tablePace(builtPace, live) {
   const penalty = (live?.wounds || 0) + (live?.fatigue || 0);
-  if (live?.incapacitated) return {pace:0, penalty, down:true};
+  if ((live?.wounds || 0) > 3) return {pace:0, penalty, down:true};
   return {pace:Math.max(1, builtPace - penalty), penalty, down:false};
 }
 
