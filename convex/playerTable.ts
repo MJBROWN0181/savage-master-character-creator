@@ -115,9 +115,12 @@ export const saveMine = mutation({
     if (!Number.isInteger(args.expectedClientUpdatedAt) || !Number.isInteger(args.clientUpdatedAt)) throw new Error('Table time is invalid.');
     const combatant = await combatantFor(ctx, args.campaignId, args.characterId, args.encounterKey);
     if (!combatant) throw new Error('Your Game Master has not added this character to the table.');
+    const encounter = await ctx.db.query('tableTrackerEncounters').withIndex('by_campaign_key', (q: any) => q.eq('campaignId', args.campaignId).eq('encounterKey', combatant.encounterKey)).unique();
+    const encounterStamp = encounter?.clientUpdatedAt ?? 0;
     const pending = await pendingFor(ctx, args.campaignId, args.characterId, combatant.encounterKey);
-    if (combatant.clientUpdatedAt > args.expectedClientUpdatedAt) return {accepted: false, reason: 'stale', view: viewOf(combatant, pending)};
-    const stamp = Math.max(args.clientUpdatedAt, combatant.clientUpdatedAt + 1, (pending?.clientUpdatedAt ?? 0) + 1);
+    const seen = args.expectedClientUpdatedAt;
+    if (combatant.clientUpdatedAt > seen || (pending?.clientUpdatedAt ?? 0) > seen || encounterStamp > seen) return {accepted: false, reason: 'stale', view: viewOf(combatant, pending)};
+    const stamp = Math.max(args.clientUpdatedAt, combatant.clientUpdatedAt + 1, (pending?.clientUpdatedAt ?? 0) + 1, encounterStamp + 1);
     const data = {campaignId: args.campaignId, characterId: args.characterId, encounterKey: combatant.encounterKey, bennies, wounds, fatigue, conditions, clientUpdatedAt: stamp, updatedBy: userId};
     if (pending) await ctx.db.patch(pending._id, data);
     else await ctx.db.insert('tableTrackerPlayerUpdates', data);

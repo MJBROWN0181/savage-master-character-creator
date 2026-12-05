@@ -119,6 +119,46 @@ test('an accepted save copies a newer pending row and drops an older or equal on
   expect(leftover[0]).toMatchObject({encounterKey:'enc-dddddddd', bennies:4, clientUpdatedAt:90});
 });
 
+test('a lagging player clock lands after the encounter, and an unlinked character keeps the snapshot', async () => {
+  const {t, gm, player, playerId, campaignId, characterId} = await table();
+  const lagged = await player.mutation(save, {campaignId, characterId, encounterKey:'enc-aaaaaaaa', expectedClientUpdatedAt:10, clientUpdatedAt:1, bennies:1, wounds:4, fatigue:2, conditions:['On fire']});
+  expect(lagged.accepted).toBe(true);
+  expect(lagged.view.clientUpdatedAt).toBe(11);
+  await t.run(async ctx => {
+    const row = await ctx.db.query('tableTrackerEncounters').unique();
+    if (!row) throw new Error('Encounter missing.');
+    await ctx.db.patch(row._id, {clientUpdatedAt:50});
+  });
+  const behind = await player.mutation(save, {campaignId, characterId, encounterKey:'enc-aaaaaaaa', expectedClientUpdatedAt:11, clientUpdatedAt:80, bennies:9, wounds:0, fatigue:0, conditions:[]});
+  expect(behind).toMatchObject({accepted:false, reason:'stale'});
+  await t.run(async ctx => {
+    const row = await ctx.db.query('tableTrackerEncounters').unique();
+    const pending = await ctx.db.query('tableTrackerPlayerUpdates').unique();
+    if (!row || !pending) throw new Error('Rows missing.');
+    await ctx.db.patch(row._id, {clientUpdatedAt:10});
+    await ctx.db.patch(pending._id, {clientUpdatedAt:40});
+  });
+  const encounter = validateEncounterSnapshot({
+    encounterKey:'enc-aaaaaaaa', title:'Ambush', round:1, activeCombatantKey:'cbt-bbbbbbbb', clientUpdatedAt:20,
+    combatants:[{combatantKey:'cbt-bbbbbbbb', characterId, name:'Mara', source:'character', initiative:6, order:0, bennies:7, wounds:0, fatigue:0, conditions:['Distracted']}],
+  });
+  await t.run(async ctx => {
+    const member = await ctx.db.query('campaignMembers').withIndex('by_campaign_user', (q: any) => q.eq('campaignId', campaignId).eq('userId', playerId)).unique();
+    if (!member) throw new Error('Member missing.');
+    await ctx.db.replace(member._id, {campaignId, userId:playerId, role:'player'});
+  });
+  const saved = await gm.mutation(gmSave, {campaignId, encounter});
+  expect(saved.accepted).toBe(true);
+  expect(saved.encounter.combatants.find((row: {name: string}) => row.name === 'Mara')).toMatchObject({source:'named', characterId:null, bennies:7, wounds:0, conditions:['Distracted']});
+  const rows = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
+  expect(rows.find(row => row.name === 'Mara')).toMatchObject({source:'named', bennies:7, wounds:0, clientUpdatedAt:20});
+  expect(rows.find(row => row.name === 'Mara')?.characterId).toBeUndefined();
+  const pending = await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect());
+  expect(pending).toHaveLength(1);
+  expect(pending[0]).toMatchObject({bennies:1, wounds:4, clientUpdatedAt:40, encounterKey:'enc-aaaaaaaa'});
+  await expect(player.mutation(save, {campaignId, characterId, encounterKey:'enc-aaaaaaaa', expectedClientUpdatedAt:11, clientUpdatedAt:30, bennies:0, wounds:0, fatigue:0, conditions:[]})).rejects.toThrow('not attached');
+});
+
 test('players cannot write another character, a missing table row, or an archived campaign', async () => {
   const {t, player, playerId, campaignId, characterId} = await table();
   const foreign = await t.run(ctx => ctx.db.insert('characters', {ownerId:playerId, name:'Other', snapshot:{}, updatedAt:1}));
