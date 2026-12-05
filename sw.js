@@ -14,7 +14,7 @@ const ASSETS_TO_CACHE = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
-const SHELL_PAGES = ['/', '/index.html', '/create.html', '/dnd.html', '/pathfinder.html', '/campaigns.html', '/profile.html', '/chronicles.html', '/builder.html', '/pricing.html', '/support.html', '/settings.html', '/install.html'];
+const SHELL_PAGES = ['/', '/index.html', '/create.html', '/dnd.html', '/pathfinder.html', '/campaigns.html', '/play.html', '/profile.html', '/chronicles.html', '/builder.html', '/pricing.html', '/support.html', '/settings.html', '/install.html'];
 function shellPath(path) {
   const normalized = path.replace(/\/$/, '') || '/';
   if (SHELL_PAGES.includes(normalized)) return normalized === '/' ? '/index.html' : normalized;

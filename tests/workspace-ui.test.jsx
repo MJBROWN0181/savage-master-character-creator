@@ -32,6 +32,15 @@ test('only the Game Master is offered the table tracker',()=>{
   expect(player).not.toContain('Open table tracker');
   expect(player).not.toContain('Bennies');
 });
+test('Savage Worlds players get a play sheet link and other games do not',()=>{
+  const ready={...data,campaignId:'camp id',myCharacter:{state:'ready',system:'savageWorlds'}};
+  const html=renderToStaticMarkup(<CampaignTable data={ready} adventure="a"/>);
+  expect(html).toContain('href="/play?campaign=camp%20id"');
+  expect(html).toContain('Open play sheet');
+  const other=renderToStaticMarkup(<CampaignTable data={{...ready,system:'dnd5e',myCharacter:{state:'ready',system:'dnd5e'}}} adventure="a"/>);
+  expect(other).not.toContain('/play?');
+  expect(renderToStaticMarkup(<CampaignTable data={{...ready,myCharacter:{state:'NO_CHARACTER'}}} adventure="a"/>)).not.toContain('Open play sheet');
+});
 test('journal preserves draft text and escapes entry content',()=>{
   const html=renderToStaticMarkup(<CampaignJournal data={{...data,journals:[{_id:'j',updatedAt:0,text:'<script>secret</script>'}]}} draft="Unfinished memory" onDraft={()=>{}}/>);
   expect(html).toContain('Unfinished memory');expect(html).toContain('&lt;script&gt;secret&lt;/script&gt;');
