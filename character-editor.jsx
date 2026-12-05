@@ -37,7 +37,7 @@ function placeDialog(node){
  window.scrollTo(x,y);
 }
 export function CharacterSaveControls({editor,label='Save character',disabled=false,onSave}){
- const id=useId(),phase=savePhase(editor),retry=phase==='failed'&&editor.saveError!=='auth';
+ const id=useId(),phase=savePhase(editor),retry=phase==='failed'&&editor.saveError&&editor.saveError!=='auth';
  const word=phase==='saving'?'Saving':phase==='saved'?'Saved':phase==='failed'?'Not saved':phase==='busy'?'Working':'Unsaved';
  return <div className="character-save-action" data-save-phase={phase}>
   <button type="button" aria-describedby={id} aria-busy={phase==='saving'||phase==='busy'} disabled={disabled||editor.pending} onClick={()=>onSave?.()}>{label}</button>

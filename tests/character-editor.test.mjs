@@ -89,6 +89,13 @@ test('failed browser storage retains the stale revision and complete conflict ba
  f.editor.download();assert.deepEqual(f.downloads,[snapshot('My complete edits')]);f.editor.cancel();assert.deepEqual(f.get(),snapshot('My complete edits'));assert.equal(f.editor.binding.id,'record');
 });
 
+test('an unchanged draft with a newer account revision is not shown as saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));assert.equal(f.editor.isDirty(),false);assert.equal(savePhase(f.editor),'saved');
+ f.editor.bindingVerified=false;f.config.load=async()=>record('Other device',2);await f.editor.verifyBinding();
+ assert.equal(f.editor.conflict,true);assert.equal(f.editor.isDirty(),false);assert.equal(savePhase(f.editor),'failed');assert.notEqual(savePhase(f.editor),'saved');
+ f.editor.cancel();assert.equal(f.editor.dialog,null);assert.equal(f.editor.conflict,true);assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/account copy changed/);
+});
+
 test('a failed account save can be retried and an edit clears that failure',async()=>{
  const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};
  await f.editor.save();assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);

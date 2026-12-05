@@ -68,7 +68,9 @@ test.each([
  state.record={id:'record',ownerScope:'owner',revision:1,system:'dnd5e',snapshot:dnd()};await render(DndBuilder);if(document.querySelector('.character-editor-dialog').open)await click('Open Cloud Dwarf');
  await setCurrentHp(2);const before=localStorage.getItem('savage-master-dnd-draft-v1');prepare();await click('Save character');
  const feedback=document.querySelector('.character-save-feedback');expect(feedback.querySelector('.character-save-detail').textContent).toContain(message);expect(feedback.textContent).not.toContain('Saved to your account');expect(localStorage.getItem('savage-master-dnd-draft-v1')).toBe(before);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1-editor-v1')).revision).toBe(1);
- if(message!=='Your account copy changed'){expect(feedback.className).toContain('is-failed');expect(document.querySelector('.character-save-retry').textContent).toBe('Try again');}
+ expect(feedback.className).toContain('is-failed');expect(feedback.querySelector('.character-save-state').textContent).toBe('Not saved');
+ if(message==='Your account copy changed')expect(document.querySelector('.character-save-retry')).toBeNull();
+ else expect(document.querySelector('.character-save-retry').textContent).toBe('Try again');
 });
 
 test.each([['dnd5e',DndBuilder,dnd,'savage-master-dnd-draft-v1'],['pathfinder2e',Pathfinder,pf,'smsheets-pathfinder-draft-v1'],['savageWorlds',Savage,savage,'savage-master-character-v1']])('%s actual adapter opens, keeps a draft, persists binding and saves the same record after reload',async(system,Component,make,key)=>{

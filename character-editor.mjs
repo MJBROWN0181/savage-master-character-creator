@@ -10,7 +10,7 @@ export function editorMessage(error){
 }
 export function savePhase(editor){
  if(editor.pending)return /^(Saving|Checking)/.test(editor.status||'')?'saving':'busy';
- if(editor.saveError&&!editor.dialog&&!editor.conflict)return 'failed';
+ if(editor.conflict||(editor.saveError&&!editor.dialog))return 'failed';
  if(editor.binding&&!editor.isDirty())return 'saved';
  return 'unsaved';
 }
