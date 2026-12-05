@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CharacterEditor,fingerprint,campaignRoute} from '../character-editor.mjs';
+import {CharacterEditor,fingerprint,campaignRoute,savePhase} from '../character-editor.mjs';
 const snapshot=name=>({version:1,system:'dnd5e',character:{name,notes:'memory',inventory:[{name:'Pack',quantity:2}]}});
 const record=(name='Cloud',revision=1)=>({id:'record',ownerScope:'owner',system:'dnd5e',revision,snapshot:snapshot(name)});
 function fixture(storage=new Map(),initial=snapshot('Device')){
@@ -87,6 +87,15 @@ test('failed browser storage retains the stale revision and complete conflict ba
  f.config.save=async args=>{f.calls.push(args);throw {data:{code:'CHARACTER_CONFLICT'}};};await f.editor.save();
  assert.equal(f.calls.length,1);assert.equal(f.calls[0].id,'record');assert.equal(f.calls[0].expectedRevision,1);assert.equal(f.editor.dialog?.kind,'conflict');assert.equal(f.editor.binding.revision,1);
  f.editor.download();assert.deepEqual(f.downloads,[snapshot('My complete edits')]);f.editor.cancel();assert.deepEqual(f.get(),snapshot('My complete edits'));assert.equal(f.editor.binding.id,'record');
+});
+
+test('a failed account save can be retried and an edit clears that failure',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};
+ await f.editor.save();assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);
+ f.config.save=async args=>{f.calls.push(args);return {id:'record',revision:2};};await f.editor.save();
+ assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'saved');assert.equal(f.calls.at(-1).id,'record');
+ f.config.online=()=>false;await f.editor.save();assert.equal(f.editor.saveError,'offline');assert.equal(savePhase(f.editor),'failed');assert.equal(f.calls.length,1);
+ f.set(snapshot('Edited after failure'));f.editor.changed();assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'unsaved');assert.equal(f.editor.message(),'Changes on this device');
 });
 
 test('explicit new draft and owner change still detach when browser storage is failing',async()=>{

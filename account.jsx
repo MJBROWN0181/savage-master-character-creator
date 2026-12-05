@@ -5,7 +5,7 @@ import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { makeFunctionReference } from 'convex/server';
 import { needsEmailVerification, normalizeEmailCode, accountErrorMessage } from './account-auth.mjs';
 import { TERMS_VERSION } from './legal-terms.mjs';
-import {useCharacterEditor,CharacterEditorPanel} from './character-editor.jsx';
+import {useCharacterEditor,CharacterEditorPanel,CharacterSaveControls} from './character-editor.jsx';
 
 const url = import.meta.env.VITE_CONVEX_URL;
 const listRef = makeFunctionReference('characters:list');
@@ -70,7 +70,7 @@ export function CharacterAccount({accountOnly = false, initialMode = 'signIn', o
     <h3>{accountOnly ? 'Your Account' : 'My Characters'}</h3>
     {isLoading ? <p>Checking account…</p> : isAuthenticated ? <>
       {!accountOnly && <>
-      <button className="btn btn-sm" disabled={busy||editor.pending} onClick={() => window.characterCloud.save()}>Save Character</button>
+      <CharacterSaveControls editor={editor} label="Save Character" disabled={busy} onSave={() => editor.save()} />
       <button className="btn btn-sm" onClick={() => { window.savageMasterBridge.newCharacter(); }}>New Character</button>
       <div className="account-list">
         {characters?.filter(c=>!['dnd5e','pathfinder2e'].includes(c.setting)).length ? characters.filter(c=>!['dnd5e','pathfinder2e'].includes(c.setting)).map(c => <button key={c._id} className="account-item" disabled={busy||editor.pending} onClick={() => loadCharacter(c._id)}>

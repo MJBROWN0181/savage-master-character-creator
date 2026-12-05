@@ -47,17 +47,17 @@ async function setCurrentHp(value){const input=document.querySelector('.dnd-live
 
 test('D&D feedback beside Save follows pending acknowledgment and edits made during a save',async()=>{
  state.record={id:'record',ownerScope:'owner',revision:1,system:'dnd5e',snapshot:dnd()};await render(DndBuilder);if(document.querySelector('.character-editor-dialog').open)await click('Open Cloud Dwarf');
- const saveButton=document.querySelector('.dnd-save-action button'),feedback=document.getElementById(saveButton.getAttribute('aria-describedby'));
- expect(saveButton.parentElement.contains(feedback)).toBe(true);expect(feedback.textContent).toBe('Saved to your account');
+ const saveButton=document.querySelector('.character-save-action button'),feedback=document.getElementById(saveButton.getAttribute('aria-describedby'));
+ expect(saveButton.parentElement.contains(feedback)).toBe(true);expect(feedback.querySelector('.character-save-detail').textContent).toBe('Saved to your account');expect(feedback.querySelector('.character-save-state').textContent).toBe('Saved');
  expect(document.querySelectorAll('[role="status"][aria-live="polite"]')).toHaveLength(1);expect(feedback.hasAttribute('aria-live')).toBe(false);
- await setCurrentHp(6);expect(feedback.textContent).toBe('Changes on this device');
+ await setCurrentHp(6);expect(feedback.querySelector('.character-save-detail').textContent).toBe('Changes on this device');expect(feedback.querySelector('.character-save-state').textContent).toBe('Unsaved');
  let acknowledge;state.save=args=>new Promise(resolve=>{acknowledge=()=>{state.record={...state.record,snapshot:args.snapshot,revision:state.record.revision+1};resolve({id:'record',revision:state.record.revision});};});
- await click('Save character');expect(feedback.textContent).toBe('Saving to your account');expect(saveButton.disabled).toBe(true);
+ await click('Save character');expect(feedback.querySelector('.character-save-detail').textContent).toBe('Saving to your account');expect(feedback.querySelector('.character-save-state').textContent).toBe('Saving');expect(saveButton.disabled).toBe(true);expect(saveButton.getAttribute('aria-busy')).toBe('true');
  await click('Save character');expect(state.saves).toHaveLength(1);
- await act(async()=>acknowledge());expect(feedback.textContent).toBe('Saved to your account');expect(saveButton.disabled).toBe(false);
+ await act(async()=>acknowledge());expect(feedback.querySelector('.character-save-detail').textContent).toBe('Saved to your account');expect(saveButton.disabled).toBe(false);
  await setCurrentHp(2);await click('Save character');await setCurrentHp(3);await act(async()=>acknowledge());
- expect(state.record.snapshot.character.currentHp).toBe(2);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1')).character.currentHp).toBe(3);expect(feedback.textContent).toBe('Changes on this device');
- state.save=null;await click('Save character');expect(feedback.textContent).toBe('Saved to your account');expect(state.record.snapshot.character.currentHp).toBe(3);
+ expect(state.record.snapshot.character.currentHp).toBe(2);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1')).character.currentHp).toBe(3);expect(feedback.querySelector('.character-save-detail').textContent).toBe('Changes on this device');
+ state.save=null;await click('Save character');expect(feedback.querySelector('.character-save-detail').textContent).toBe('Saved to your account');expect(state.record.snapshot.character.currentHp).toBe(3);
 });
 
 test.each([
@@ -67,7 +67,8 @@ test.each([
 ])('D&D inline %s feedback never claims success or replaces the dirty draft',async(_name,prepare,message)=>{
  state.record={id:'record',ownerScope:'owner',revision:1,system:'dnd5e',snapshot:dnd()};await render(DndBuilder);if(document.querySelector('.character-editor-dialog').open)await click('Open Cloud Dwarf');
  await setCurrentHp(2);const before=localStorage.getItem('savage-master-dnd-draft-v1');prepare();await click('Save character');
- const feedback=document.querySelector('.dnd-save-feedback');expect(feedback.textContent).toContain(message);expect(feedback.textContent).not.toContain('Saved to your account');expect(localStorage.getItem('savage-master-dnd-draft-v1')).toBe(before);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1-editor-v1')).revision).toBe(1);
+ const feedback=document.querySelector('.character-save-feedback');expect(feedback.querySelector('.character-save-detail').textContent).toContain(message);expect(feedback.textContent).not.toContain('Saved to your account');expect(localStorage.getItem('savage-master-dnd-draft-v1')).toBe(before);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1-editor-v1')).revision).toBe(1);
+ if(message!=='Your account copy changed'){expect(feedback.className).toContain('is-failed');expect(document.querySelector('.character-save-retry').textContent).toBe('Try again');}
 });
 
 test.each([['dnd5e',DndBuilder,dnd,'savage-master-dnd-draft-v1'],['pathfinder2e',Pathfinder,pf,'smsheets-pathfinder-draft-v1'],['savageWorlds',Savage,savage,'savage-master-character-v1']])('%s actual adapter opens, keeps a draft, persists binding and saves the same record after reload',async(system,Component,make,key)=>{
@@ -150,4 +151,36 @@ test('D&D backup import still requires a new-copy decision while metadata storag
   await act(async()=>input.dispatchEvent(new Event('change',{bubbles:true})));await click('Save character');
   expect(document.querySelector('.character-editor-dialog').textContent).toContain('Save this device draft?');expect(state.saves).toHaveLength(0);expect(JSON.parse(localStorage.getItem('savage-master-dnd-draft-v1')).character.name).toBe('Imported separate character');
  }finally{Object.defineProperty(localStorage,'setItem',{configurable:true,value:set});Object.defineProperty(localStorage,'removeItem',{configurable:true,value:remove});}
+});
+
+test('a failed D&D save stays next to the button and Try again repeats that save',async()=>{
+ state.record={id:'record',ownerScope:'owner',revision:1,system:'dnd5e',snapshot:dnd()};await render(DndBuilder);if(document.querySelector('.character-editor-dialog').open)await click('Open Cloud Dwarf');
+ await setCurrentHp(4);state.save=async()=>{throw Error('connection lost');};await click('Save character');
+ const feedback=document.querySelector('.character-save-feedback');expect(feedback.className).toContain('is-failed');expect(feedback.querySelector('.character-save-state').textContent).toBe('Not saved');
+ expect(feedback.parentElement.querySelector('.character-save-retry')).toBeTruthy();expect(state.saves).toHaveLength(1);
+ state.save=null;await click('Try again');expect(state.saves).toHaveLength(2);expect(feedback.querySelector('.character-save-state').textContent).toBe('Saved');expect(document.querySelector('.character-save-retry')).toBeNull();
+});
+
+test('Pathfinder and Savage Worlds show the same save result beside Save',async()=>{
+ for(const [Component,label] of [[Pathfinder,'Save character'],[Savage,'Save Character']]){
+  state.record=null;state.saves=[];await render(Component);
+  const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
+  const feedback=document.getElementById(button.getAttribute('aria-describedby'));
+  expect(button.parentElement.contains(feedback)).toBe(true);expect(feedback.querySelector('.character-save-state').textContent).toBe('Unsaved');
+  if(label==='Save Character')expect(button.closest('.account-panel')).toBeTruthy();
+ }
+});
+
+test('the draft decision focuses without scrolling and reopens if the browser drops it',async()=>{
+ const snapshot=dnd();const draft={character:{...snapshot.character,name:'Unfinished device hero'},step:10,stepVersion:4,selections:{species:true,class:true,background:true},completed:[0,1,2]};
+ localStorage.setItem('savage-master-dnd-draft-v1',JSON.stringify(draft));
+ const focus=vi.spyOn(HTMLElement.prototype,'focus');state.record={id:'record',ownerScope:'owner',revision:1,system:'dnd5e',snapshot};
+ await render(DndBuilder);const dialog=document.querySelector('.character-editor-dialog');
+ expect(dialog.open).toBe(true);
+ expect(focus.mock.calls.some(call=>call[0]?.preventScroll===true)).toBe(true);
+ const scrolls=window.scrollTo.mock.calls.length;expect(scrolls).toBeGreaterThan(0);
+ dialog.open=false;dialog.dispatchEvent(new Event('close'));await act(async()=>{await Promise.resolve();});
+ expect(dialog.open).toBe(true);
+ await click('Keep this draft');expect(dialog.open).toBe(false);expect(state.saves).toHaveLength(0);
+ dialog.dispatchEvent(new Event('close'));await act(async()=>{await Promise.resolve();});expect(dialog.open).toBe(false);
 });

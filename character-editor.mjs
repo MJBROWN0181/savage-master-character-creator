@@ -8,8 +8,14 @@ export function editorMessage(error){
  const code=error?.data?.code;
  return ({CHARACTER_CONFLICT:'Your account copy changed. Your device draft is still here.',ACCOUNT_CHANGED:'Your account changed. This draft has not been copied to the new account.',UPDATE_REQUIRED:'Update the app before saving this character to your account. Your device draft is still here.',SIGN_IN_REQUIRED:'Sign in to open or save your account character.',NO_CHARACTER:'You have no character attached to this campaign.',CAMPAIGN_UNAVAILABLE:'This campaign is unavailable to your account.',CAMPAIGN_SYSTEM_REQUIRED:'Your GM needs to choose a game system first.',SYSTEM_MISMATCH:'This character belongs to another game system.',CHARACTER_UNAVAILABLE:'This character is unavailable to your account.',INVALID_CHARACTER:'This character needs review before it can be loaded or saved.',INVALID_LOCATOR:'This character link is invalid.'})[code]||'Could not confirm your account request. Your draft is still here. Check your connection.';
 }
+export function savePhase(editor){
+ if(editor.pending)return /^(Saving|Checking)/.test(editor.status||'')?'saving':'busy';
+ if(editor.saveError&&!editor.dialog&&!editor.conflict)return 'failed';
+ if(editor.binding&&!editor.isDirty())return 'saved';
+ return 'unsaved';
+}
 export class CharacterEditor {
- constructor(config){this.config=config;this.owner=undefined;this.binding=null;this.generation=0;this.pending=false;this.dialog=null;this.status='';this.conflict=false;this.started=false;this.restored=false;this.bindingVerified=false;}
+ constructor(config){this.config=config;this.owner=undefined;this.binding=null;this.generation=0;this.pending=false;this.dialog=null;this.status='';this.saveError=null;this.conflict=false;this.started=false;this.restored=false;this.bindingVerified=false;}
  emit(){this.config.onChange?.();}
  snapshot(){return structuredClone(this.config.snapshot());}
  mark(status){this.status=status;this.emit();}
@@ -35,7 +41,7 @@ export class CharacterEditor {
   // A cache failure does not invalidate the account record and revision we loaded.
   }catch{this.status='Browser storage is full. Your working draft is still here; download a backup.';}
  }
- changed(){this.restore();this.persist();this.emit();}
+ changed(){this.restore();if(this.saveError&&!this.pending){this.saveError=null;if(!this.conflict)this.status='';}this.persist();this.emit();}
  clear(){this.generation++;this.started=true;this.binding=null;this.bindingVerified=false;this.dialog=null;this.pending=false;this.conflict=false;this.status='Changes on this device';this.persist();this.emit();}
  current(generation,owner){return this.generation===generation&&this.owner===owner;}
  isDirty(){return !this.binding||this.binding.baseline!==fingerprint(this.snapshot());}
@@ -96,25 +102,30 @@ export class CharacterEditor {
  download(){try{this.config.download(this.snapshot());}catch{this.mark('Could not prepare your backup. Your draft is still here.');}}
  async save(confirmed=false){
   if(this.pending)return;
-  if(this.config.online?.()===false){this.mark('You are offline. Your draft is still here. Reconnect before saving to your account.');return;}
-  if(!this.owner){this.mark('Sign in to save this character to your account.');return;}
+  this.saveError=null;
+  if(this.config.online?.()===false){this.saveError='offline';this.mark('You are offline. Your draft is still here. Reconnect before saving to your account.');return;}
+  if(!this.owner){this.saveError='auth';this.mark('Sign in to save this character to your account.');return;}
   if(this.binding&&!this.bindingVerified){
    const generation=this.generation,owner=this.owner,id=this.binding.id;
    await this.verifyBinding();
-   if(!this.current(generation,owner)||this.binding?.id!==id||!this.bindingVerified)return;
+   if(!this.current(generation,owner)||this.binding?.id!==id||!this.bindingVerified){
+    if(this.current(generation,owner)&&!this.conflict&&!this.dialog)this.saveError='request';
+    this.emit();
+    return;
+   }
   }
   if(this.conflict){this.dialog={kind:'conflict'};this.emit();return;}
   let snapshot;
-  try{snapshot=this.snapshot();this.config.validateSave(snapshot);}catch(error){this.mark(error.message||'Review your character before saving.');return;}
+  try{snapshot=this.snapshot();this.config.validateSave(snapshot);}catch(error){this.saveError='validation';this.mark(error.message||'Review your character before saving.');return;}
   if(!this.binding&&!confirmed){this.dialog={kind:'create'};this.emit();return;}
   const generation=this.generation,owner=this.owner,binding=this.binding;
   this.dialog=null;this.pending=true;this.mark('Saving to your account');
   try{
    const saved=await this.config.save({id:binding?.id,expectedRevision:binding?.revision,expectedOwnerScope:owner,snapshot});
    if(!this.current(generation,owner))return;
-   this.pending=false;this.binding={version:1,system:this.config.system,id:saved.id,ownerScope:owner,revision:saved.revision,baseline:fingerprint(snapshot),draft:fingerprint(this.snapshot())};
+   this.pending=false;this.saveError=null;this.binding={version:1,system:this.config.system,id:saved.id,ownerScope:owner,revision:saved.revision,baseline:fingerprint(snapshot),draft:fingerprint(this.snapshot())};
    this.bindingVerified=true;
    this.status=fingerprint(this.snapshot())===this.binding.baseline?'Saved to your account':'Changes on this device';this.persist();this.emit();
-  }catch(error){if(!this.current(generation,owner))return;this.pending=false;this.conflict=error?.data?.code==='CHARACTER_CONFLICT';if(this.conflict)this.dialog={kind:'conflict'};this.mark(editorMessage(error));}
+  }catch(error){if(!this.current(generation,owner))return;this.pending=false;this.conflict=error?.data?.code==='CHARACTER_CONFLICT';if(this.conflict)this.dialog={kind:'conflict'};else this.saveError='request';this.mark(editorMessage(error));}
  }
 }
