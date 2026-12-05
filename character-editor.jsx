@@ -42,7 +42,7 @@ export function CharacterSaveControls({editor,label='Save character',disabled=fa
  return <div className="character-save-action" data-save-phase={phase}>
   <button type="button" aria-describedby={id} aria-busy={phase==='saving'||phase==='busy'} disabled={disabled||editor.pending} onClick={()=>onSave?.()}>{label}</button>
   <p id={id} className={'character-save-feedback is-'+phase}><span className="character-save-state">{word}</span><span className="character-save-detail">{editor.message()}</span></p>
-  {retry&&<button type="button" className="character-save-retry" onClick={()=>onSave?.()}>Try again</button>}
+  {retry&&<button type="button" className="character-save-retry" disabled={disabled||editor.pending} onClick={()=>onSave?.()}>Try again</button>}
  </div>;
 }
 export function CharacterEditorPanel({editor,target}){

@@ -96,6 +96,25 @@ test('an unchanged draft with a newer account revision is not shown as saved',as
  f.editor.cancel();assert.equal(f.editor.dialog,null);assert.equal(f.editor.conflict,true);assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/account copy changed/);
 });
 
+test('a failed account check does not mark a clean draft saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.editor.bindingVerified=false;f.config.load=async()=>{throw Error('offline');};
+ await f.editor.verifyBinding();assert.equal(f.editor.isDirty(),false);assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);
+});
+
+test('signing out or starting over drops a failed save',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};await f.editor.save();
+ f.editor.clear();assert.equal(f.editor.saveError,null);assert.equal(f.editor.saveConfirmed,false);assert.equal(savePhase(f.editor),'unsaved');
+ f.editor.apply(record('Device'));await f.editor.save();f.editor.setOwner(null);assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'unsaved');
+});
+
+test('retrying a confirmed new character repeats the account save',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.config.save=async()=>{throw Error('connection lost');};
+ await f.editor.save();assert.equal(f.editor.dialog.kind,'create');await f.editor.save(true);
+ assert.equal(f.editor.dialog,null);assert.equal(f.editor.saveError,'request');assert.equal(f.editor.saveConfirmed,true);
+ f.config.save=async()=>{f.calls.push('retried');return {id:'new',revision:1};};await f.editor.save();
+ assert.equal(f.editor.dialog,null);assert.equal(f.calls.at(-1),'retried');assert.equal(f.editor.binding.id,'new');assert.equal(f.editor.saveConfirmed,false);
+});
+
 test('a failed account save can be retried and an edit clears that failure',async()=>{
  const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};
  await f.editor.save();assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);

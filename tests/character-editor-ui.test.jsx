@@ -23,6 +23,7 @@ vi.mock('convex/react',async()=>{
 vi.mock('@convex-dev/auth/react',()=>({ConvexAuthProvider:({children})=>children,useAuthActions:()=>({signIn:vi.fn(),signOut:vi.fn()})}));
 vi.mock('../account.jsx',()=>({CharacterAccount:()=>null}));
 import {DndBuilder} from '../dnd-builder.jsx';
+import {CharacterSaveControls} from '../character-editor.jsx';
 import {App as Pathfinder} from '../pathfinder.jsx';
 const {CharacterAccount:Savage}=await vi.importActual('../account.jsx');
 let root,app;
@@ -185,4 +186,10 @@ test('the draft decision focuses without scrolling and reopens if the browser dr
  expect(dialog.open).toBe(true);
  await click('Keep this draft');expect(dialog.open).toBe(false);expect(state.saves).toHaveLength(0);
  dialog.dispatchEvent(new Event('close'));await act(async()=>{await Promise.resolve();});expect(dialog.open).toBe(false);
+});
+
+test('Try again stays disabled while saving is disabled',async()=>{
+ const editor={pending:false,dialog:null,conflict:false,saveError:'request',binding:null,status:'Could not confirm your account request.',isDirty:()=>true,message:()=>'Could not confirm your account request.'};
+ await act(async()=>root.render(<CharacterSaveControls editor={editor} disabled onSave={()=>{}}/>));
+ const retry=document.querySelector('.character-save-retry');expect(retry.textContent).toBe('Try again');expect(retry.disabled).toBe(true);
 });
