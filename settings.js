@@ -1695,3 +1695,4 @@ const SETTINGS = {
     ],
   },
 };
+globalThis.SETTINGS = SETTINGS;

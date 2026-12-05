@@ -113,4 +113,16 @@ export default defineSchema({
     conditions: v.array(v.string()),
     clientUpdatedAt: v.number(),
   }).index('by_campaign_encounter', ['campaignId', 'encounterKey']).index('by_campaign_character', ['campaignId', 'characterId']),
+  // Player-pending counters. An accepted saveEncounter copies a newer row onto that character or deletes an older or equal one.
+  tableTrackerPlayerUpdates: defineTable({
+    campaignId: v.id('campaigns'),
+    characterId: v.id('characters'),
+    encounterKey: v.string(),
+    bennies: v.number(),
+    wounds: v.number(),
+    fatigue: v.number(),
+    conditions: v.array(v.string()),
+    clientUpdatedAt: v.number(),
+    updatedBy: v.id('users'),
+  }).index('by_campaign_character_encounter', ['campaignId', 'characterId', 'encounterKey']).index('by_campaign_encounter', ['campaignId', 'encounterKey']),
 });

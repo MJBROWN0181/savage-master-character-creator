@@ -1023,3 +1023,4 @@ const SWADE = {
       allowedBackgrounds: null },
   ],
 };
+globalThis.SWADE = SWADE;

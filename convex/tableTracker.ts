@@ -168,6 +168,19 @@ export const saveEncounter = mutation({
     };
     if (existing) await ctx.db.patch(existing._id, header);
     else await ctx.db.insert('tableTrackerEncounters', header);
+    const pendingStamps = new Map<string, number>();
+    for (const combatant of snapshot.combatants) {
+      if (!combatant.characterId) continue;
+      const pending = await ctx.db.query('tableTrackerPlayerUpdates').withIndex('by_campaign_character_encounter', (q: any) => q.eq('campaignId', campaignId).eq('characterId', combatant.characterId).eq('encounterKey', snapshot.encounterKey)).unique();
+      if (!pending) continue;
+      if (pending.clientUpdatedAt > snapshot.clientUpdatedAt) {
+        combatant.bennies = pending.bennies;
+        combatant.wounds = pending.wounds;
+        combatant.fatigue = pending.fatigue;
+        combatant.conditions = pending.conditions;
+        pendingStamps.set(combatant.combatantKey, pending.clientUpdatedAt);
+      } else await ctx.db.delete(pending._id);
+    }
     for (const prior of await combatantRows(ctx, campaignId, snapshot.encounterKey)) await ctx.db.delete(prior._id);
     for (const combatant of snapshot.combatants) {
       const data: any = {
@@ -182,7 +195,7 @@ export const saveEncounter = mutation({
         wounds: combatant.wounds,
         fatigue: combatant.fatigue,
         conditions: combatant.conditions,
-        clientUpdatedAt: snapshot.clientUpdatedAt,
+        clientUpdatedAt: pendingStamps.get(combatant.combatantKey) ?? snapshot.clientUpdatedAt,
       };
       if (combatant.characterId) data.characterId = combatant.characterId;
       await ctx.db.insert('tableTrackerCombatants', data);
