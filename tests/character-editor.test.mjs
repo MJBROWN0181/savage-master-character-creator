@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CharacterEditor,fingerprint,campaignRoute} from '../character-editor.mjs';
+import {CharacterEditor,fingerprint,campaignRoute,savePhase} from '../character-editor.mjs';
 const snapshot=name=>({version:1,system:'dnd5e',character:{name,notes:'memory',inventory:[{name:'Pack',quantity:2}]}});
 const record=(name='Cloud',revision=1)=>({id:'record',ownerScope:'owner',system:'dnd5e',revision,snapshot:snapshot(name)});
 function fixture(storage=new Map(),initial=snapshot('Device')){
@@ -87,6 +87,55 @@ test('failed browser storage retains the stale revision and complete conflict ba
  f.config.save=async args=>{f.calls.push(args);throw {data:{code:'CHARACTER_CONFLICT'}};};await f.editor.save();
  assert.equal(f.calls.length,1);assert.equal(f.calls[0].id,'record');assert.equal(f.calls[0].expectedRevision,1);assert.equal(f.editor.dialog?.kind,'conflict');assert.equal(f.editor.binding.revision,1);
  f.editor.download();assert.deepEqual(f.downloads,[snapshot('My complete edits')]);f.editor.cancel();assert.deepEqual(f.get(),snapshot('My complete edits'));assert.equal(f.editor.binding.id,'record');
+});
+
+test('an unchanged draft with a newer account revision is not shown as saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));assert.equal(f.editor.isDirty(),false);assert.equal(savePhase(f.editor),'saved');
+ f.editor.bindingVerified=false;f.config.load=async()=>record('Other device',2);await f.editor.verifyBinding();
+ assert.equal(f.editor.conflict,true);assert.equal(f.editor.isDirty(),false);assert.equal(savePhase(f.editor),'failed');assert.notEqual(savePhase(f.editor),'saved');
+ f.editor.cancel();assert.equal(f.editor.dialog,null);assert.equal(f.editor.conflict,true);assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/account copy changed/);
+});
+
+test('dismissing a prompt keeps a matching account copy marked saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));assert.equal(savePhase(f.editor),'saved');
+ f.editor.dialog={kind:'open'};f.editor.cancel();assert.equal(savePhase(f.editor),'saved');assert.equal(f.editor.message(),'Saved to your account');
+ f.editor.cancelOpen();assert.equal(f.editor.bindingVerified,true);assert.equal(savePhase(f.editor),'unsaved');assert.match(f.editor.message(),/^Opening cancelled/);
+ f.editor.bindingVerified=false;f.editor.cancelOpen();assert.equal(savePhase(f.editor),'unsaved');assert.match(f.editor.message(),/^Opening cancelled/);
+});
+
+test('a create prompt that never starts does not skip the next confirmation',async()=>{
+ const f=fixture();f.editor.setOwner('owner');await f.editor.save();assert.equal(f.editor.dialog.kind,'create');
+ f.config.online=()=>false;await f.editor.save(true);assert.equal(f.editor.dialog.kind,'create');assert.equal(f.editor.saveConfirmed,false);
+ f.editor.cancel();f.config.online=()=>true;f.config.save=async()=>{f.calls.push('wrote');return {id:'new',revision:1};};
+ await f.editor.save();assert.equal(f.calls.length,0);assert.equal(f.editor.dialog.kind,'create');
+});
+
+test('a failed account check does not mark a clean draft saved',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.editor.bindingVerified=false;f.config.load=async()=>{throw Error('offline');};
+ await f.editor.verifyBinding();assert.equal(f.editor.isDirty(),false);assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);
+});
+
+test('signing out or starting over drops a failed save',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};await f.editor.save();
+ f.editor.clear();assert.equal(f.editor.saveError,null);assert.equal(f.editor.saveConfirmed,false);assert.equal(savePhase(f.editor),'unsaved');
+ f.editor.apply(record('Device'));await f.editor.save();f.editor.setOwner(null);assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'unsaved');
+});
+
+test('retrying a confirmed new character repeats the account save',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.config.save=async()=>{throw Error('connection lost');};
+ await f.editor.save();assert.equal(f.editor.dialog.kind,'create');await f.editor.save(true);
+ assert.equal(f.editor.dialog,null);assert.equal(f.editor.saveError,'request');assert.equal(f.editor.saveConfirmed,true);
+ f.config.save=async()=>{f.calls.push('retried');return {id:'new',revision:1};};await f.editor.save();
+ assert.equal(f.editor.dialog,null);assert.equal(f.calls.at(-1),'retried');assert.equal(f.editor.binding.id,'new');assert.equal(f.editor.saveConfirmed,false);
+});
+
+test('a failed account save can be retried and an edit clears that failure',async()=>{
+ const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));f.config.save=async()=>{throw Error('connection lost');};
+ await f.editor.save();assert.equal(f.editor.saveError,'request');assert.equal(savePhase(f.editor),'failed');assert.match(f.editor.message(),/Could not confirm/);
+ f.config.save=async args=>{f.calls.push(args);return {id:'record',revision:2};};await f.editor.save();
+ assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'saved');assert.equal(f.calls.at(-1).id,'record');
+ f.config.online=()=>false;await f.editor.save();assert.equal(f.editor.saveError,'offline');assert.equal(savePhase(f.editor),'failed');assert.equal(f.calls.length,1);
+ f.set(snapshot('Edited after failure'));f.editor.changed();assert.equal(f.editor.saveError,null);assert.equal(savePhase(f.editor),'unsaved');assert.equal(f.editor.message(),'Changes on this device');
 });
 
 test('explicit new draft and owner change still detach when browser storage is failing',async()=>{

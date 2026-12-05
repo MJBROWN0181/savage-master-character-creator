@@ -2,7 +2,20 @@
 .character-editor-panel > .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--sm-line); border-radius: 9px; background: var(--sm-surface); color: var(--sm-gold); text-decoration: none; font: inherit; }
 .savage-workshop .character-editor-panel { padding-inline: 0; }
 .character-editor-status { margin: 0; color: var(--sm-text, var(--text)); overflow-wrap: anywhere; }
-.character-editor-dialog { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem; border: 1px solid var(--sm-gold, #bca985); border-radius: .5rem; background: var(--sm-surface, #faf5e8); color: var(--sm-text, #26372f); font-family: inherit; }
+.character-save-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; min-width: 0; max-width: 100%; }
+.character-save-action > button { flex: none; min-height: 44px; }
+.character-save-feedback { display: flex; flex-direction: column; gap: 2px; flex: 1 1 100%; min-width: min(100%, 16rem); max-width: 100%; margin: 0; padding: 8px 12px; border: 1px solid var(--sm-line, #c9c7b9); border-radius: 9px; background: var(--sm-surface, #fffdf8); color: var(--sm-text, #263d3e); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.character-save-state { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--sm-muted, #586766); }
+.character-save-feedback.is-saving { border-color: var(--sm-gold, #825b24); }
+.character-save-feedback.is-saving .character-save-state { color: var(--sm-gold, #825b24); }
+.character-save-feedback.is-saved { border-color: var(--sm-success, #256752); }
+.character-save-feedback.is-saved .character-save-state { color: var(--sm-success, #256752); }
+.character-save-feedback.is-failed { border-color: var(--sm-danger, #ac3038); }
+.character-save-feedback.is-failed .character-save-state { color: var(--sm-danger, #ac3038); }
+.character-save-retry { min-height: 44px; }
+.account-panel .character-save-action { flex-direction: column; align-items: stretch; }
+.account-panel .character-save-action > button { width: 100%; }
+.character-editor-dialog { position: fixed; inset: 0; height: fit-content; width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); margin: auto; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 1.5rem; border: 1px solid var(--sm-gold, #bca985); border-radius: .5rem; background: var(--sm-surface, #faf5e8); color: var(--sm-text, #26372f); font-family: inherit; }
 .character-editor-dialog::backdrop { background: #0009; }
 .character-editor-dialog h2 { font-family: inherit; color: var(--sm-gold, #bca985); overflow-wrap: anywhere; }
 .character-editor-actions { display: flex; gap: .65rem; flex-wrap: wrap; }
