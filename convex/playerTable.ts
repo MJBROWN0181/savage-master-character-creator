@@ -1,21 +1,8 @@
 // Player play-sheet reads and pending writes.
-//
-// This file does not change tableTrackerEncounters, tableTrackerCombatants, or
-// saveEncounter. saveEncounter replaces every combatant row for an encounter, so
-// a player patch on tableTrackerCombatants would disappear on the next Game
-// Master save. Pending counters live in tableTrackerPlayerUpdates instead.
-//
-// Game Master pull-in, not implemented here:
-// In tableTracker:saveEncounter, before the accepted snapshot replaces combatant
-// rows, for each combatant with a characterId look up tableTrackerPlayerUpdates
-// by campaignId + characterId + encounterKey (index by_campaign_character_encounter).
-// If that pending row's clientUpdatedAt is greater than the incoming snapshot's
-// clientUpdatedAt, copy only bennies, wounds, fatigue, and conditions from the
-// pending row onto that combatant and store the pending clientUpdatedAt on the
-// combatant. If the snapshot stamp is greater or equal, write the snapshot as
-// the Game Master sent it and delete the pending row so an older player stamp
-// cannot overlay the new combatant. myCombatant already hides a pending row
-// when the combatant clientUpdatedAt is greater.
+// Pending counters live in tableTrackerPlayerUpdates. An accepted
+// tableTracker:saveEncounter copies a newer pending row onto that character
+// (bennies, wounds, fatigue, conditions, and the pending stamp) or deletes an
+// older or equal pending row. It does not otherwise change the snapshot.
 
 import {getAuthUserId} from '@convex-dev/auth/server';
 import {mutationGeneric as mutation, queryGeneric as query} from 'convex/server';

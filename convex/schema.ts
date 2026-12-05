@@ -113,8 +113,7 @@ export default defineSchema({
     conditions: v.array(v.string()),
     clientUpdatedAt: v.number(),
   }).index('by_campaign_encounter', ['campaignId', 'encounterKey']).index('by_campaign_character', ['campaignId', 'characterId']),
-  // Player-pending counters for one linked character. saveEncounter does not read or delete these rows.
-  // A newer Game Master clientUpdatedAt hides them until the tracker copies them in. See convex/playerTable.ts.
+  // Player-pending counters. An accepted saveEncounter copies a newer row onto that character or deletes an older or equal one.
   tableTrackerPlayerUpdates: defineTable({
     campaignId: v.id('campaigns'),
     characterId: v.id('characters'),

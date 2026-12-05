@@ -63,8 +63,60 @@ test('a newer Game Master stamp hides the pending row and saveEncounter still re
   const rows = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
   expect(rows).toHaveLength(1);
   expect(rows[0].bennies).toBe(7);
-  expect(await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect())).toHaveLength(1);
+  expect(rows[0].clientUpdatedAt).toBe(50);
+  expect(await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect())).toHaveLength(0);
   expect(await player.query(mine, {campaignId, characterId})).toMatchObject({bennies:7, pending:false, clientUpdatedAt:50});
+});
+
+test('an accepted save copies a newer pending row and drops an older or equal one', async () => {
+  const {t, gm, playerId, campaignId, characterId} = await table();
+  const snapshot = (stamp: number, bennies: number, name = 'Mara') => {
+    const encounter = validateEncounterSnapshot({
+    encounterKey:'enc-aaaaaaaa', title:'Ambush', round:1, activeCombatantKey:'cbt-bbbbbbbb', clientUpdatedAt:stamp,
+    combatants:[
+      {combatantKey:'cbt-bbbbbbbb', characterId, name, source:'character', initiative:6, order:0, bennies, wounds:0, fatigue:0, conditions:['Distracted']},
+      {combatantKey:'cbt-cccccccc', characterId:null, name:'Wolf', source:'named', initiative:4, order:1, bennies:9, wounds:2, fatigue:1, conditions:['Bound']},
+    ],
+    });
+    return {...encounter, combatants:encounter.combatants.map(row => {
+      if (row.characterId) return row;
+      const {characterId: _dropped, ...rest} = row;
+      return rest;
+    })};
+  };
+  async function pending(encounterKey: string, stamp: number, bennies: number) {
+    await t.run(ctx => ctx.db.insert('tableTrackerPlayerUpdates', {
+      campaignId, characterId, encounterKey, bennies, wounds:4, fatigue:2, conditions:['On fire'], clientUpdatedAt:stamp, updatedBy:playerId,
+    }));
+  }
+  await pending('enc-aaaaaaaa', 40, 1);
+  expect((await gm.mutation(gmSave, {campaignId, encounter:snapshot(20, 7)})).accepted).toBe(true);
+  const copied = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
+  expect(copied.find(row => row.name === 'Mara')).toMatchObject({bennies:1, wounds:4, fatigue:2, conditions:['On fire'], initiative:6, clientUpdatedAt:40});
+  expect(copied.find(row => row.name === 'Wolf')).toMatchObject({bennies:9, wounds:2, fatigue:1, conditions:['Bound'], clientUpdatedAt:20});
+  expect(await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect())).toHaveLength(1);
+
+  await t.run(async ctx => { for (const row of await ctx.db.query('tableTrackerPlayerUpdates').collect()) await ctx.db.delete(row._id); });
+  await pending('enc-aaaaaaaa', 25, 6);
+  expect((await gm.mutation(gmSave, {campaignId, encounter:snapshot(30, 8, 'Mara')})).accepted).toBe(true);
+  const older = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
+  expect(older.find(row => row.name === 'Mara')).toMatchObject({bennies:8, wounds:0, fatigue:0, conditions:['Distracted'], clientUpdatedAt:30});
+  expect(await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect())).toHaveLength(0);
+
+  await pending('enc-aaaaaaaa', 60, 5);
+  expect((await gm.mutation(gmSave, {campaignId, encounter:snapshot(60, 3)})).accepted).toBe(true);
+  const equal = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
+  expect(equal.find(row => row.name === 'Mara')).toMatchObject({bennies:3, wounds:0, conditions:['Distracted'], clientUpdatedAt:60});
+  expect(await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect())).toHaveLength(0);
+
+  await pending('enc-dddddddd', 90, 4);
+  expect((await gm.mutation(gmSave, {campaignId, encounter:snapshot(70, 2)})).accepted).toBe(true);
+  const ignored = await t.run(ctx => ctx.db.query('tableTrackerCombatants').collect());
+  expect(ignored.find(row => row.name === 'Mara')).toMatchObject({bennies:2, clientUpdatedAt:70});
+  expect(ignored.find(row => row.name === 'Wolf')).toMatchObject({bennies:9, conditions:['Bound']});
+  const leftover = await t.run(ctx => ctx.db.query('tableTrackerPlayerUpdates').collect());
+  expect(leftover).toHaveLength(1);
+  expect(leftover[0]).toMatchObject({encounterKey:'enc-dddddddd', bennies:4, clientUpdatedAt:90});
 });
 
 test('players cannot write another character, a missing table row, or an archived campaign', async () => {
