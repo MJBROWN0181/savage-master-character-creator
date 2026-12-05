@@ -57,7 +57,7 @@ test('players cannot read or write the table tracker and a Game Master can read 
   expect(rows.find((row:any)=>row.name==='Ada')).toMatchObject({bennies:2,wounds:1,fatigue:0,conditions:['Shaken']});
 });
 
-test('stale and same-clock writes lose, and only a linked character can be saved',async()=>{
+test('stale writes lose, and an unlinked character stays in the encounter by name',async()=>{
   const t=convexTest(schema,modules);
   const gmId=await t.run(c=>c.db.insert('users',{email:'tracker-owner@test.example'}));
   const playerId=await t.run(c=>c.db.insert('users',{email:'tracker-hero@test.example'}));
@@ -87,10 +87,21 @@ test('stale and same-clock writes lose, and only a linked character can be saved
   await gm.mutation(save,{campaignId,encounter:second});
   expect((await gm.query(load,{campaignId})).encounters).toHaveLength(2);
   expect(await gm.query(byCharacter,{campaignId,characterId,encounterKey:second.encounterKey})).toBeNull();
-  await expect(gm.mutation(save,{campaignId,encounter:build(outsiderId,'Unlinked')})).rejects.toThrow('linked to this campaign');
-  await expect(gm.mutation(save,{campaignId:otherId,encounter:build(characterId,'Ada')})).rejects.toThrow('linked to this campaign');
+  const detached=await gm.mutation(save,{campaignId,encounter:{...newer,clientUpdatedAt:newer.clientUpdatedAt+5,combatants:newer.combatants.map((row:any)=>row.name==='Ada'?{...row,bennies:6}:row)}});
+  expect(detached.accepted).toBe(true);
+  await t.run(async c=>{const member=await c.db.query('campaignMembers').withIndex('by_campaign_user',(q:any)=>q.eq('campaignId',campaignId).eq('userId',playerId)).unique();if(!member)throw new Error('Member missing.');await c.db.replace(member._id,{campaignId,userId:playerId,role:'player'});});
+  const afterUnlink=await gm.mutation(save,{campaignId,encounter:{...newer,clientUpdatedAt:newer.clientUpdatedAt+10,round:4,combatants:newer.combatants.map((row:any)=>row.name==='Ada'?{...row,bennies:7,wounds:3}:row)}});
+  expect(afterUnlink.accepted).toBe(true);
+  expect(afterUnlink.encounter.combatants.find((row:any)=>row.name==='Ada')).toMatchObject({source:'named',bennies:7,wounds:3,characterId:null});
+  expect(await gm.query(byCharacter,{campaignId,characterId})).toBeNull();
+  const unlinked=await gm.mutation(save,{campaignId,encounter:build(outsiderId,'Unlinked')});
+  expect(unlinked.accepted).toBe(true);
+  expect(unlinked.encounter.combatants.find((row:any)=>row.name==='Unlinked')).toMatchObject({source:'named',characterId:null});
+  const other=await gm.mutation(save,{campaignId:otherId,encounter:build(characterId,'Ada')});
+  expect(other.accepted).toBe(true);
+  expect(other.encounter.combatants.find((row:any)=>row.name==='Ada').characterId).toBeNull();
   await t.run(c=>c.db.patch(campaignId,{archived:true}));
-  expect((await gm.query(load,{campaignId})).encounters).toHaveLength(2);
+  expect((await gm.query(load,{campaignId})).encounters).toHaveLength(3);
   await expect(gm.mutation(save,{campaignId,encounter:{...newer,clientUpdatedAt:newer.clientUpdatedAt+1}})).rejects.toThrow('CAMPAIGN_ARCHIVED');
   await expect(player.query(load,{campaignId})).rejects.toThrow('access denied');
 });

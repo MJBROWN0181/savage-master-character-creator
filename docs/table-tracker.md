@@ -76,14 +76,14 @@ Local key: `sm-table-tracker-v1:<campaignId>` in `localStorage`. The value is ve
 
 Rules, in order:
 
-1. An accepted local edit rewrites that encounter, sets `clientUpdatedAt` from a client clock that never repeats a stamp, and sets `pending[encounterKey]` to that stamp.
+1. An accepted local edit rewrites that encounter and sets `pending[encounterKey]` to the new stamp. The stamp comes from the device clock and is always at least one greater than the encounter being edited, so a refresh cannot record a change behind the copy already on the device. **Previous turn** does nothing until someone is acting. **Next turn** selects the first combatant.
 2. While offline, nothing is sent. The pending snapshot stays on the device and survives a refresh.
 3. When `tableTracker:load` is available, each encounter is merged by `clientUpdatedAt`:
    - The greater stamp wins the whole encounter. There is no field-by-field merge.
    - Equal stamps keep the server snapshot and clear `pending`, even if the bodies differ.
    - A pending encounter the server has never stored is pushed.
    - A newer server snapshot replaces the device copy and drops the queued write.
-4. The push is `tableTracker:saveEncounter` with the whole snapshot. The server uses the same stamp rule. A losing write returns `{accepted:false, reason:"stale"|"same-clock", encounter}` and the device keeps the returned snapshot. An accepted write replaces combatant rows for that `campaignId` + `encounterKey` only.
+4. The push is `tableTracker:saveEncounter` with the whole snapshot. The server uses the same stamp rule. A losing write returns `{accepted:false, reason:"stale"|"same-clock", encounter}` and the device keeps the returned snapshot. An accepted write replaces combatant rows for that `campaignId` + `encounterKey` only. A combatant whose `characterId` is no longer linked to the campaign is kept by name, with the character link removed, so the rest of the encounter still saves.
 5. Two Game Masters editing at once: the later client stamp replaces the whole encounter.
 6. The stamp comes from the device clock. A clock set far ahead can win until a later stamp arrives.
 

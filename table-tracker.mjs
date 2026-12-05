@@ -182,7 +182,9 @@ export function wireEncounter(encounter) {
 }
 
 function touch(encounter, now, patch) {
-  return validateEncounterSnapshot({...encounter, ...patch, clientUpdatedAt: now()});
+  const stamped = Number(now()) || 0;
+  const clientUpdatedAt = Math.max(stamped, (encounter.clientUpdatedAt || 0) + 1);
+  return validateEncounterSnapshot({...encounter, ...patch, clientUpdatedAt});
 }
 
 function findCombatant(encounter, combatantKey) {
@@ -255,7 +257,7 @@ export function applyCommand(encounter, command, now, ids) {
       if (encounter.round >= TRACKER_LIMITS.round) return encounter;
       return touch(encounter, now, {activeCombatantKey: rows[0].combatantKey, round: encounter.round + 1});
     }
-    if (index < 0) return touch(encounter, now, {activeCombatantKey: rows[0].combatantKey});
+    if (index < 0) return encounter;
     if (index > 0) return touch(encounter, now, {activeCombatantKey: rows[index - 1].combatantKey});
     if (encounter.round <= 1) return encounter;
     return touch(encounter, now, {activeCombatantKey: rows[rows.length - 1].combatantKey, round: encounter.round - 1});

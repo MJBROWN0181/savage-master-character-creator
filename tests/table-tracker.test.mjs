@@ -90,6 +90,19 @@ test('bennies, wounds, fatigue, and conditions change only the chosen combatant'
   assert.deepEqual(table.encounter().combatants[1].conditions,[]);
 });
 
+test('previous turn waits until someone is acting, and a later edit stays ahead of that encounter',()=>{
+  const table=harness();table.start();
+  table.act({type:'addNamed',name:'Wolf'});
+  const before=table.encounter();
+  table.act({type:'previousTurn'});
+  assert.equal(table.encounter().activeCombatantKey,'');
+  assert.equal(table.encounter().clientUpdatedAt,before.clientUpdatedAt);
+  const ahead={...table.encounter(),clientUpdatedAt:before.clientUpdatedAt+10000};
+  const doc=updateEncounter({...table.doc,encounters:[ahead],pending:{[ahead.encounterKey]:ahead.clientUpdatedAt}},ahead.encounterKey,{type:'adjust',combatantKey:ahead.combatants[0].combatantKey,field:'bennies',delta:1},()=>50,table.ids);
+  assert.equal(doc.encounters[0].clientUpdatedAt,ahead.clientUpdatedAt+1);
+  assert.equal(doc.encounters[0].combatants[0].bennies,1);
+});
+
 test('an empty device opens the first saved encounter',()=>{
   const table=harness();table.start('Gate');
   table.act({type:'addNamed',name:'Wolf'});

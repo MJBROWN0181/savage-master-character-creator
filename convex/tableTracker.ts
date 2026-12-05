@@ -136,13 +136,17 @@ export const saveEncounter = mutation({
   },
   handler: async (ctx, {campaignId, encounter}) => {
     const {userId} = await requireGm(ctx, campaignId, true);
-    const snapshot = validateEncounterSnapshot(encounter);
     const members = await ctx.db.query('campaignMembers').withIndex('by_campaign_user', (q: any) => q.eq('campaignId', campaignId)).collect();
     const linked = new Set(members.filter((member: any) => member.characterId).map((member: any) => String(member.characterId)));
-    for (const combatant of snapshot.combatants) {
-      if (!combatant.characterId) continue;
-      if (!linked.has(String(combatant.characterId)) || !await ctx.db.get(combatant.characterId as any)) throw new Error('Choose a character linked to this campaign.');
+    const combatants = [];
+    for (const row of encounter.combatants) {
+      const stillLinked = row.characterId && linked.has(String(row.characterId)) && await ctx.db.get(row.characterId);
+      if (row.characterId && !stillLinked) {
+        const {characterId, ...rest} = row;
+        combatants.push({...rest, source: 'named'});
+      } else combatants.push(row);
     }
+    const snapshot = validateEncounterSnapshot({...encounter, combatants});
     const existing = await ctx.db.query('tableTrackerEncounters').withIndex('by_campaign_key', (q: any) => q.eq('campaignId', campaignId).eq('encounterKey', snapshot.encounterKey)).unique();
     if (existing && existing.clientUpdatedAt > snapshot.clientUpdatedAt) return {accepted: false, reason: 'stale', encounter: await readEncounter(ctx, existing)};
     if (existing && existing.clientUpdatedAt === snapshot.clientUpdatedAt) {
