@@ -104,9 +104,9 @@ export function TableTracker({isGM=true,campaignId,archived=false,onClose,remote
     {syncUnavailable&&<p>Campaign sync is unavailable. Changes stay on this device.</p>}
     <p className="table-tracker-status" role="status">{status}</p>
     {error&&<p role="alert">{error}</p>}
+    {doc.encounters.length>0&&<div className="table-tracker-toolbar"><label>Encounter<select name="encounter" value={doc.activeEncounterKey} onChange={event=>run(current=>selectEncounter(current,event.target.value),false)}>{doc.encounters.map(row=><option key={row.encounterKey} value={row.encounterKey}>{row.title}</option>)}</select></label></div>}
     <fieldset disabled={archived}>
       <div className="table-tracker-toolbar">
-        {doc.encounters.length>0&&<label>Encounter<select name="encounter" value={doc.activeEncounterKey} onChange={event=>run(current=>selectEncounter(current,event.target.value),false)}>{doc.encounters.map(row=><option key={row.encounterKey} value={row.encounterKey}>{row.title}</option>)}</select></label>}
         <form onSubmit={event=>{event.preventDefault();if(run(current=>openEncounter(current,encounterTitle,clock.current,keys.current)))setEncounterTitle('');}}>
           <label>Encounter title<input name="title" value={encounterTitle} maxLength={TRACKER_LIMITS.title} onChange={event=>setEncounterTitle(event.target.value)}/></label>
           <button type="submit">Start encounter</button>

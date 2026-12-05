@@ -90,6 +90,25 @@ test('bennies, wounds, fatigue, and conditions change only the chosen combatant'
   assert.deepEqual(table.encounter().combatants[1].conditions,[]);
 });
 
+test('an empty device opens the first saved encounter',()=>{
+  const table=harness();table.start('Gate');
+  table.act({type:'addNamed',name:'Wolf'});
+  const saved=table.encounter();
+  const merged=ingestRemote(emptyDocument('campaign-1'),[saved]);
+  assert.equal(merged.pushes.length,0);
+  assert.equal(merged.document.activeEncounterKey,saved.encounterKey);
+  assert.equal(merged.document.encounters[0].combatants[0].name,'Wolf');
+});
+
+test('a linked character can use the saved character name length',()=>{
+  const table=harness();table.start();
+  const name='A'.repeat(120);
+  table.act({type:'addCharacter',characterId:'character-hero-1',name});
+  assert.equal(table.encounter().combatants[0].name,name);
+  assert.throws(()=>table.act({type:'addCharacter',characterId:'character-hero-2',name:'B'.repeat(121)}),/120/);
+  assert.throws(()=>table.act({type:'addNamed',name:'C'.repeat(81)}),/80/);
+});
+
 test('player characters are added once from a linked character id',()=>{
   const table=harness();table.start();
   table.act({type:'addCharacter',characterId:'character-hero-1',name:'Ada'});

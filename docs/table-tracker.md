@@ -37,7 +37,7 @@ One row per combatant in an encounter. This is the per-combatant state a later p
 | `encounterKey` | Same key as the parent encounter. |
 | `combatantKey` | Stable id (`cbt-` plus hex). |
 | `characterId` | Linked character id for a player character. Omitted for a creature added by name. |
-| `name` | Display name. |
+| `name` | Display name. A linked character keeps its saved name, up to 120 characters. A creature typed into the tracker is limited to 80. |
 | `source` | `character` or `named`. |
 | `initiative` | Integer initiative, from -99 to 99. Higher acts first after **Sort by initiative**. |
 | `order` | Manual turn position. `0` acts first. |

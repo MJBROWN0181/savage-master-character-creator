@@ -91,6 +91,28 @@ test('offline edits stay on the device and sync the latest snapshot when online'
   expect(save.mock.calls[0][0].encounter.combatants[0]).toMatchObject({name:'Wolf',bennies:1});
 });
 
+test('an archived campaign can still open another saved encounter',async()=>{
+  const storage=memory();
+  const now=createClock(()=>1_700_000_000_000),ids=createIds(random());
+  let doc=openEncounter(emptyDocument('campaign-1'),'Gate',now,ids);
+  doc=updateEncounter(doc,doc.activeEncounterKey,{type:'addNamed',name:'Wolf'},now,ids);
+  doc=openEncounter(doc,'Bridge',now,ids);
+  doc=updateEncounter(doc,doc.activeEncounterKey,{type:'addNamed',name:'Spider'},now,ids);
+  writeStored(storage,doc);
+  await render({storage,archived:true,remote:{encounters:doc.encounters},save:vi.fn(async args=>({accepted:true,reason:'stored',encounter:args.encounter}))});
+  const select=document.querySelector('[name="encounter"]');
+  const fieldset=document.querySelector('.table-tracker fieldset');
+  expect(select.disabled).toBe(false);
+  expect(fieldset.disabled).toBe(true);
+  expect(fieldset.contains(select)).toBe(false);
+  expect(fieldset.contains(document.querySelector('[name="creature"]'))).toBe(true);
+  const gate=doc.encounters.find(row=>row.title==='Gate');
+  const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;
+  await act(()=>{setter.call(select,gate.encounterKey);select.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(document.body.textContent).toContain('Wolf');
+  expect(document.body.textContent).not.toContain('Spider');
+});
+
 test('campaign sync failure keeps the tracker on this device',async()=>{
   vi.spyOn(console,'error').mockImplementation(()=>{});
   await act(async()=>root.render(<CampaignTableTracker isGM campaignId="campaign-1"/>));

@@ -5,6 +5,7 @@ export const CONDITION_PRESETS = Object.freeze(['Shaken', 'Stunned', 'Distracted
 export const TRACKER_LIMITS = Object.freeze({
   title: 80,
   name: 80,
+  characterName: 120,
   condition: 40,
   conditions: 16,
   combatants: 40,
@@ -121,7 +122,7 @@ export function validateEncounterSnapshot(input) {
     return {
       combatantKey,
       characterId,
-      name: requireText(row.name, TRACKER_LIMITS.name, 'Enter a creature name.'),
+      name: requireText(row.name, source === 'character' ? TRACKER_LIMITS.characterName : TRACKER_LIMITS.name, 'Enter a creature name.'),
       source,
       initiative: requireInt(row.initiative, -TRACKER_LIMITS.initiative, TRACKER_LIMITS.initiative, 'Initiative'),
       order: requireInt(row.order, 0, TRACKER_LIMITS.combatants, 'Turn order'),
@@ -208,7 +209,7 @@ export function applyCommand(encounter, command, now, ids) {
     if (encounter.combatants.length >= TRACKER_LIMITS.combatants) fail('This encounter is full.');
     const characterId = requireCharacterId(command.characterId);
     if (encounter.combatants.some(row => row.characterId === characterId)) fail('That character is already in this encounter.');
-    const combatant = {...blankCombatant(ids.combatant(), requireText(command.name, TRACKER_LIMITS.name, 'Enter a creature name.'), 'character', characterId), order: encounter.combatants.length};
+    const combatant = {...blankCombatant(ids.combatant(), requireText(command.name, TRACKER_LIMITS.characterName, 'Enter a creature name.'), 'character', characterId), order: encounter.combatants.length};
     return touch(encounter, now, {combatants: [...encounter.combatants, combatant]});
   }
   if (command.type === 'removeCombatant') {
@@ -369,7 +370,7 @@ export function ingestRemote(document, remoteEncounters) {
     const local = next.encounters.find(row => row.encounterKey === key);
     if (local && local.clientUpdatedAt === next.pending[key]) pushes.push(local);
   }
-  if (next.activeEncounterKey && !next.encounters.some(row => row.encounterKey === next.activeEncounterKey)) {
+  if (!next.encounters.some(row => row.encounterKey === next.activeEncounterKey)) {
     next = {...next, activeEncounterKey: next.encounters[0]?.encounterKey || ''};
   }
   return {document: next, pushes};

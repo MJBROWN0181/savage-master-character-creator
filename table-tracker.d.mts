@@ -1,6 +1,6 @@
 export const TRACKER_VERSION: 1;
 export const CONDITION_PRESETS: readonly string[];
-export const TRACKER_LIMITS: Readonly<{title: number; name: number; condition: number; conditions: number; combatants: number; encounters: number; bennies: number; wounds: number; fatigue: number; initiative: number; round: number}>;
+export const TRACKER_LIMITS: Readonly<{title: number; name: number; characterName: number; condition: number; conditions: number; combatants: number; encounters: number; bennies: number; wounds: number; fatigue: number; initiative: number; round: number}>;
 
 export type CombatantSource = 'character' | 'named';
 export interface TrackerCombatant {
