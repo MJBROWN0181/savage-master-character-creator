@@ -11,7 +11,7 @@ export function editorMessage(error){
 export function savePhase(editor){
  if(editor.pending)return /^(Saving|Checking)/.test(editor.status||'')?'saving':'busy';
  if(editor.conflict||(editor.saveError&&!editor.dialog))return 'failed';
- if(editor.binding&&!editor.isDirty())return 'saved';
+ if(editor.binding&&editor.bindingVerified&&!editor.isDirty()&&!/^(Opening cancelled|Could not|You are offline)/.test(editor.status||''))return 'saved';
  return 'unsaved';
 }
 export class CharacterEditor {
@@ -98,7 +98,7 @@ export class CharacterEditor {
   this.apply(d.record);
  }
  cancel(){const creating=this.dialog?.kind==='create';this.dialog=null;if(creating)this.saveConfirmed=false;this.mark(this.conflict?'Your account copy changed. Your device draft is still here.':this.binding&&!this.isDirty()?'Saved to your account':'Changes on this device');}
- cancelOpen(){this.generation++;this.started=true;this.pending=false;this.dialog=null;this.mark(this.binding&&!this.isDirty()?'Saved to your account':'Opening cancelled. Your device draft is still here.');}
+ cancelOpen(){this.generation++;this.started=true;this.pending=false;this.dialog=null;this.mark('Opening cancelled. Your device draft is still here.');}
  download(){try{this.config.download(this.snapshot());}catch{this.mark('Could not prepare your backup. Your draft is still here.');}}
  async save(confirmed=false){
   if(this.pending)return;

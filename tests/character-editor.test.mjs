@@ -99,7 +99,8 @@ test('an unchanged draft with a newer account revision is not shown as saved',as
 test('dismissing a prompt keeps a matching account copy marked saved',async()=>{
  const f=fixture();f.editor.setOwner('owner');f.editor.apply(record('Device'));assert.equal(savePhase(f.editor),'saved');
  f.editor.dialog={kind:'open'};f.editor.cancel();assert.equal(savePhase(f.editor),'saved');assert.equal(f.editor.message(),'Saved to your account');
- f.editor.dialog={kind:'open'};f.editor.cancelOpen();assert.equal(savePhase(f.editor),'saved');assert.equal(f.editor.message(),'Saved to your account');
+ f.editor.cancelOpen();assert.equal(f.editor.bindingVerified,true);assert.equal(savePhase(f.editor),'unsaved');assert.match(f.editor.message(),/^Opening cancelled/);
+ f.editor.bindingVerified=false;f.editor.cancelOpen();assert.equal(savePhase(f.editor),'unsaved');assert.match(f.editor.message(),/^Opening cancelled/);
 });
 
 test('a create prompt that never starts does not skip the next confirmation',async()=>{
